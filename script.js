@@ -351,6 +351,11 @@ if (
 
 const maxJoueurs =
     getMaxJoueurs(mode);
+    console.log("START GAME COUNT", {
+    nbJoueurs,
+    mode,
+    maxJoueurs
+});
 
 if (nbJoueurs >= maxJoueurs) {
     continue;
@@ -368,6 +373,10 @@ if (mode === 2) {
 } else if (mode === 33) {
 
     nomMode = "🌶️ 3 Players";
+
+} else if (Number(mode) === 44) {
+
+    nomMode = "🌶️ Team Spicy 2v2";
 
 } else {
 
@@ -818,10 +827,24 @@ for (let pseudo in partie.joueurs) {
 
     plateau.innerHTML = "";
 
+   // TEAM SPICY 2V2 — Bandeau du tour
+if (Number(partie.mode) === 44) {
+
+    const equipe = getEquipeTeamSpicy(Number(joueurActuel));
+    const etiquette = equipe === "bleu" ? "🔵 BLUE TEAM" : "🔴 RED TEAM";
+
     affichageTour.innerHTML =
-    "▶ " +
-    pseudoTour.toUpperCase() +
-    "'S TURN ◀";
+        "▶ " + etiquette + " — " +
+        pseudoTour.toUpperCase() +
+        "'S TURN ◀";
+
+} else {
+
+    affichageTour.innerHTML =
+        "▶ " +
+        pseudoTour.toUpperCase() +
+        "'S TURN ◀";
+}
     const tempsRestant = Math.max(
     0,
     Math.ceil(
@@ -832,11 +855,20 @@ for (let pseudo in partie.joueurs) {
 affichageTimer.innerHTML =
     "⏱️ " +
     tempsRestant;
+    if (Number(partie.mode) === 44) {
+    affichageTour.className =
+        getEquipeTeamSpicy(Number(joueurActuel)) === "bleu"
+            ? "tourTeamBleu"
+            : "tourTeamRouge";
+} else {
     affichageTour.className = "joueur" + joueurActuel;
+}
 
-    affichageScore.innerHTML = "Score : " + pairesTrouvees;
-    afficherScores(scores);
-    afficherEtatCouleurs(
+    // Scores conservés en interne pour les futurs modes
+affichageScore.style.display = "none";
+affichageScoresJoueurs.style.display = "none";
+
+afficherEtatCouleurs(
     cartesTrouvees,
     cartes
 );
@@ -853,9 +885,19 @@ affichageTimer.innerHTML =
             afficherDos(bouton);
         }
 
-        if (trouvee || game.verrouille === true) {
-            bouton.disabled = true;
-        }
+        if (
+    trouvee ||
+    game.verrouille === true ||
+    (
+        Number(partie.mode) === 44 &&
+        (
+            game.phaseVictoire === "vote" ||
+            game.phaseVictoire === "terminee"
+        )
+    )
+) {
+    bouton.disabled = true;
+}
 
         bouton.addEventListener("click", function () {
             console.error("CLICK", i);
@@ -865,19 +907,39 @@ affichageTimer.innerHTML =
         plateau.appendChild(bouton);
     }
 
-    const victoireBattle =
-     verifierVictoireBattle(
-        cartesTrouvees,
-        cartes,
-        partie.joueurs
-    );
-    
+    // =====================================================
+// VICTOIRE — MODES CLASSIQUES
+// =====================================================
 
-if (
-    victoireBattle === false &&
-    pairesTrouvees === cartes.length / 2
-) {
-    afficherFinPartie(scores);
+if (Number(partie.mode) !== 44) {
+
+    const victoireBattle =
+        verifierVictoireBattle(
+            cartesTrouvees,
+            cartes,
+            partie.joueurs
+        );
+
+    if (
+        victoireBattle === false &&
+        pairesTrouvees === cartes.length / 2
+    ) {
+        afficherFinPartie(scores);
+    }
+
+}
+// =============================================
+// TEAM SPICY — SYNCHRONISATION DES FENÊTRES
+// =============================================
+
+if (Number(partie.mode) === 44) {
+
+    // Affichage des cartes événement
+    synchroniserEvenementTeam(partie);
+
+    // Affichage de la victoire collective
+    afficherVictoireTeamSpicy(partie);
+
 }
 }
 function traiterStatistiques(
@@ -914,7 +976,8 @@ for (let pseudo in partie.joueurs) {
 function joueurEstNaked(
     numeroJoueur,
     cartesTrouvees,
-    cartes
+    cartes,
+    mode = 4
 ) {
 
     const couleursJoueurs = {
@@ -925,8 +988,9 @@ function joueurEstNaked(
     };
 
     const couleur =
-        couleursJoueurs[numeroJoueur];
-
+    Number(mode) === 44
+        ? getEquipeTeamSpicy(Number(numeroJoueur))
+        : couleursJoueurs[numeroJoueur];
     if (!couleur) {
         return false;
     }
@@ -983,11 +1047,12 @@ function trouverProchainJoueur(
     joueurActuel,
     cartesTrouvees,
     cartes,
-    joueurs
+    joueurs,
+    joueursMorts = [],
+    mode = 4
 ) {
 
-    let prochainJoueur =
-        joueurActuel;
+    let prochainJoueur = Number(joueurActuel);
 
     for (let i = 0; i < 4; i++) {
 
@@ -997,37 +1062,46 @@ function trouverProchainJoueur(
             prochainJoueur = 1;
         }
 
-        let joueurExiste =
-            false;
+        let joueurExiste = false;
 
         for (let pseudo in joueurs) {
 
             if (
-                joueurs[pseudo].numero ===
+                Number(joueurs[pseudo].numero) ===
                 prochainJoueur
             ) {
                 joueurExiste = true;
+                break;
             }
-
         }
 
+        if (!joueurExiste) {
+            continue;
+        }
+
+        // Un joueur frappé par Mort ne rejoue plus.
+        if (joueursMorts.map(Number).includes(prochainJoueur)) {
+            continue;
+        }
+
+        // TEAM SPICY : les joueurs naked continuent.
+        if (Number(mode) === 44) {
+            return prochainJoueur;
+        }
+
+        // Autres modes : comportement classique.
         if (
-            joueurExiste === true &&
             joueurEstNaked(
                 prochainJoueur,
                 cartesTrouvees,
                 cartes
             ) === false
         ) {
-
             return prochainJoueur;
-
         }
-
     }
 
     return joueurActuel;
-
 }
 
 
@@ -1110,6 +1184,17 @@ if (!snapshot.exists()) {
     const partie = snapshot.val();
     const cartes = partie.plateau;
     const game = partie.game;
+    // TEAM SPICY — Bloquer les cartes pendant le vote
+// et après la fin définitive de la partie.
+if (
+    Number(partie.mode) === 44 &&
+    (
+        game.phaseVictoire === "vote" ||
+        game.phaseVictoire === "terminee"
+    )
+) {
+    return;
+}
     console.log(
     "DEBUG CLICK",
     "monNumero =", monNumero,
@@ -1121,11 +1206,14 @@ if (!snapshot.exists()) {
     game.cartesTrouvees || {};
 
 if (
-    joueurEstNaked(
-        monNumero,
-        cartesTrouvees,
-        cartes
-    )
+    Number(partie.mode) !== 44 &&
+    joueurEstNaked(monNumero, cartesTrouvees, cartes, partie.mode)
+) return;
+
+// TEAM SPICY 2V2 — Joueur frappé par la Mort
+if (
+    Number(partie.mode) === 44 &&
+    (game.joueursMorts || []).map(Number).includes(Number(monNumero))
 ) {
     return;
 }
@@ -1153,6 +1241,95 @@ if (
     if (selection.length >= 2) {
         return;
     }
+    // =====================================================
+// TEAM SPICY 2V2 — CARTE TORNADE
+// =====================================================
+
+if (
+    Number(partie.mode) === 44 &&
+    cartes[indexCarte] === "images/tornade.png"
+) {
+
+    // La Tornade est définitivement utilisée
+    cartesTrouvees[indexCarte] = true;
+    cartesVisibles[indexCarte] = true;
+
+    // Une éventuelle première carte se recache
+    selection.forEach(function (index) {
+        cartesVisibles[index] = false;
+    });
+
+    // Mélanger uniquement les cartes encore en jeu
+    const nouveauPlateau =
+        melangerCartesRestantesTeamSpicy(
+            cartes,
+            cartesTrouvees
+        );
+
+    await update(partieRef, {
+        "plateau": nouveauPlateau,
+        "game/cartesTrouvees": cartesTrouvees,
+        "game/cartesVisibles": cartesVisibles,
+        "game/selection": [],
+        "game/verrouille": false
+    });
+
+    return;
+}
+    // =====================================================
+// TEAM SPICY 2V2 — CARTE MORT
+// =====================================================
+
+if (
+    Number(partie.mode) === 44 &&
+    cartes[indexCarte] === "images/mort.png"
+) {
+
+    const joueursMorts =
+        (game.joueursMorts || []).map(Number);
+
+    if (!joueursMorts.includes(monNumero)) {
+        joueursMorts.push(monNumero);
+    }
+
+    // La Mort reste visible et ne peut plus être jouée
+    cartesTrouvees[indexCarte] = true;
+    cartesVisibles[indexCarte] = true;
+
+    // Une éventuelle première carte se recache
+    selection.forEach(function (index) {
+        cartesVisibles[index] = false;
+    });
+
+    const prochainJoueur = trouverProchainJoueur(
+    monNumero,
+    cartesTrouvees,
+    cartes,
+    partie.joueurs,
+    joueursMorts,
+    44
+);
+
+    await update(partieRef, {
+        "game/cartesTrouvees": cartesTrouvees,
+        "game/cartesVisibles": cartesVisibles,
+        "game/selection": [],
+        "game/joueursMorts": joueursMorts,
+        "game/evenementTeam": {
+    id: "mort-" + Date.now(),
+    image: "images/mort.png",
+    titre: "💀 YOU'RE DEAD!",
+    message:
+        "The player who revealed this card is eliminated from future turns.\n\n" +
+        "You remain in the game and must still take part in your team's challenges."
+},
+        "game/joueurActuel": prochainJoueur,
+        "game/verrouille": false,
+        "game/timerFin": Date.now() + 20000
+    });
+
+    return;
+}
 
     cartesVisibles[indexCarte] = true;
     selection.push(indexCarte);
@@ -1179,23 +1356,46 @@ console.log("Paire trouvée");
         cartesTrouvees,
         cartes
     );
+    // TEAM SPICY — Détection de victoire collective
+let gagnantTeamSpicy = null;
 
-    scores[game.joueurActuel - 1]++;
-    const prochainJoueurApresPaire =
-    joueurEstNaked(
-        game.joueurActuel,
+if (Number(partie.mode) === 44) {
+    gagnantTeamSpicy = verifierVictoireTeamSpicy(
         cartesTrouvees,
         cartes
-    )
-        ? trouverProchainJoueur(
+    );
+
+   
+}
+
+    scores[game.joueurActuel - 1]++;
+    let prochainJoueurApresPaire;
+
+if (Number(partie.mode) === 44) {
+
+    // En Team Spicy, une paire donne un tour supplémentaire.
+    // Même naked, le joueur conserve son tour.
+    prochainJoueurApresPaire = game.joueurActuel;
+
+} else {
+
+    // Comportement inchangé pour les autres modes.
+    prochainJoueurApresPaire =
+        joueurEstNaked(
             game.joueurActuel,
             cartesTrouvees,
-            cartes,
-            partie.joueurs
+            cartes
         )
-        : game.joueurActuel;
+            ? trouverProchainJoueur(
+                game.joueurActuel,
+                cartesTrouvees,
+                cartes,
+                partie.joueurs
+            )
+            : game.joueurActuel;
+}
 
-        await update(partieRef, {
+        const miseAJourPaire = {
 
     "game/cartesVisibles": cartesVisibles,
     "game/cartesTrouvees": cartesTrouvees,
@@ -1205,7 +1405,60 @@ console.log("Paire trouvée");
     "game/joueurActuel": prochainJoueurApresPaire,
     "game/timerFin": Date.now() + 20000
 
-});
+};
+// =============================================
+// TEAM SPICY — ÉVÉNEMENT APRÈS UNE PAIRE
+// =============================================
+
+// =============================================
+// TEAM SPICY — ÉVÉNEMENTS DES PAIRES
+// =============================================
+
+if (Number(partie.mode) === 44) {
+
+  const imagePaire = cartes[premiereIndex];
+
+    let evenement = creerEvenementDefiTeam(
+        imagePaire,
+        cartes,
+        cartesTrouvees,
+        monNumero
+    );
+
+    if (imagePaire === "images/cadeau.png") {
+        evenement = creerEvenementGiftTeam(monNumero);
+    }
+
+    if (imagePaire === "images/supergift.png") {
+        evenement = creerEvenementSuperGiftTeam(monNumero);
+
+        // Mémoriser l'équipe qui a découvert le Super Gift
+        miseAJourPaire["game/superGiftEquipe"] =
+            getEquipeTeamSpicy(Number(monNumero));
+    }
+
+    if (evenement) {
+        miseAJourPaire["game/evenementTeam"] = evenement;
+    }
+
+}
+
+// TEAM SPICY — Enregistrer la première victoire
+if (
+    Number(partie.mode) === 44 &&
+    gagnantTeamSpicy !== null &&
+    !game.equipeGagnante
+) {
+    miseAJourPaire["game/equipeGagnante"] =
+        gagnantTeamSpicy;
+
+    miseAJourPaire["game/phaseVictoire"] =
+        "vote";
+
+    miseAJourPaire["game/votesVictoire"] = {};
+}
+
+await update(partieRef, miseAJourPaire);
 
         return;
     }
@@ -1232,13 +1485,16 @@ console.log("Paire trouvée");
         nouvellesCartesVisibles[premiereIndex] = false;
         nouvellesCartesVisibles[deuxiemeIndex] = false;
 
-       let prochainJoueur =
-    trouverProchainJoueur(
-        nouveauGame.joueurActuel,
-        nouveauGame.cartesTrouvees || {},
-        cartes,
-        nouvellePartie.joueurs
-    );
+       let prochainJoueur = trouverProchainJoueur(
+    nouveauGame.joueurActuel,
+    nouveauGame.cartesTrouvees || {},
+    cartes,
+    nouvellePartie.joueurs,
+    Number(nouvellePartie.mode) === 44
+        ? (nouveauGame.joueursMorts || []).map(Number)
+        : [],
+    Number(nouvellePartie.mode)
+);
         await update(partieRef, {
     "game/cartesVisibles": nouvellesCartesVisibles,
     "game/selection": [],
@@ -1404,7 +1660,19 @@ compteurReady.innerHTML =
                 joueurs[nom].ready
                     ? "🟢 "
                     : "⚪ ";
+// TEAM SPICY 2V2 — Identification des joueurs
+let etiquetteEquipe = "";
 
+if (partieActuelle && Number(partieActuelle.mode) === 44) {
+    const numero = Number(joueurs[nom].numero);
+    const equipe = getEquipeTeamSpicy(numero);
+
+    if (equipe === "bleu") {
+        etiquetteEquipe = "🔵 B" + ((numero + 1) / 2) + " — ";
+    } else if (equipe === "rouge") {
+        etiquetteEquipe = "🔴 R" + (numero / 2) + " — ";
+    }
+}
             let ligne =
     "<li class='carteJoueur'>" +
 
@@ -1412,7 +1680,8 @@ compteurReady.innerHTML =
 nom +
 "')\">" +
             statut +
-            nom +
+etiquetteEquipe +
+nom +
         "</div>" +
 
         "<div class='etatJoueur'>" +
@@ -1505,6 +1774,10 @@ else if (partie.mode === 33) {
         "Mode : 🌶️ 3 Players";
 
 }
+else if (partie.mode === 44) {
+    modeLobby.innerHTML =
+        "Mode : 🌶️ Team Spicy 2v2";
+}
 else {
 
     modeLobby.innerHTML =
@@ -1578,6 +1851,12 @@ affichageCouleurs.style.display = ""
 
         jeu.style.display = "none";
         howToPlay.style.display = "block";
+        // TEAM SPICY 2V2 — Règles spécifiques
+document.getElementById("reglesClassiques").style.display =
+    Number(partie.mode) === 44 ? "none" : "block";
+
+document.getElementById("reglesTeamSpicy").style.display =
+    Number(partie.mode) === 44 ? "block" : "none";
 
     } else {
 
@@ -1604,7 +1883,15 @@ affichageCouleurs.style.display = ""
 }
             boutonNouvellePartie.style.display = "none";
 
-            dessinerPlateau(partie);
+// TEAM SPICY — Résolution automatique des votes
+if (
+    Number(partie.mode) === 44 &&
+    partie.game?.phaseVictoire === "vote"
+) {
+    resoudreVotesTeamSpicy(partie);
+}
+
+dessinerPlateau(partie);
         }
     });
 }
@@ -1882,7 +2169,7 @@ for (let nom in partie.joueurs) {
 
 }
 
-for (let i = 1; i <= mode; i++) {
+for (let i = 1; i <= maxJoueurs; i++) {
 
     if (
         numerosUtilises.includes(i) === false
@@ -1979,6 +2266,11 @@ quitterPartie.addEventListener(
 );
 
 boutonCommencer.addEventListener("click", async function () {
+    console.log("START GAME DEBUG", {
+    pseudoActuel: pseudoActuel,
+    createur: partieActuelle?.createur,
+    mode: partieActuelle?.mode
+});
     if (
     partieActuelle.createur !==
     pseudoActuel
@@ -2023,6 +2315,11 @@ const mode =
 
 const maxJoueurs =
     getMaxJoueurs(mode);
+    console.log("DEMARRAGE REEL", {
+    nbJoueurs,
+    mode,
+    maxJoueurs
+});
 
 if (nbJoueurs < maxJoueurs) {
 
@@ -2036,19 +2333,7 @@ if (nbJoueurs < maxJoueurs) {
 }
 let cartes;
 
-if (partie.mode === 2) {
 
-    cartes = cartesDeBaseDuel;
-
-} else if (partie.mode === 3) {
-
-    cartes = cartesDeBase3Joueurs;
-
-} else {
-
-    cartes = cartesDeBase;
-
-}
 if (partie.mode === 2) {
 
     cartes = cartesDeBaseDuel;
@@ -2061,6 +2346,10 @@ if (partie.mode === 2) {
 
     cartes = cartesDeBaseSpicy3;
 
+} else if (partie.mode === 44) {
+
+    cartes = cartesDeBaseTeamSpicy;
+
 } else {
 
     cartes = cartesDeBase;
@@ -2069,6 +2358,7 @@ if (partie.mode === 2) {
 const plateauMelange =
     melangerCartes(cartes);
         await update(partieRef, {
+            
         etat: "jeu",
         plateau: plateauMelange,
         game: {
@@ -2077,12 +2367,18 @@ const plateauMelange =
             selection: [],
             verrouille: false,
             joueurActuel: 1,
+            ...(Number(partie.mode) === 44 ? { joueursMorts: [] } : {}),
             scores: [0, 0, 0, 0],
             pairesTrouvees: 0,
-            timerFin: Date.now() + 20000, 
-            
+                       timerFin: Date.now() + 20000,
+
         }
     });
+
+    if (Number(partie.mode) === 44) {
+        reinitialiserEvenementsTeam();
+    }
+
     for (let pseudo in joueurs) {
 
     await incrementerStatProfil(
@@ -8237,3 +8533,683 @@ spicySpectatorEndBack.addEventListener(
 // SOLO SPICY - SPECTATOR LIVE CARDS
 // =====================================================
 
+
+
+// =====================================================
+// TEAM SPICY 2 VS 2 — DECK DE 40 CARTES
+// =====================================================
+
+const cartesDeBaseTeamSpicy = [
+
+    // VÊTEMENTS BLEUS — 4 paires
+    "images/basbleu.png", "images/basbleu.png",
+    "images/pantbleu.png", "images/pantbleu.png",
+    "images/tshirtbleu.png", "images/tshirtbleu.png",
+    "images/chaussettesbleues.png", "images/chaussettesbleues.png",
+
+    // VÊTEMENTS ROUGES — 4 paires
+    "images/basrouge.png", "images/basrouge.png",
+    "images/pantrouge.png", "images/pantrouge.png",
+    "images/tshirtrouge.png", "images/tshirtrouge.png",
+    "images/chaussettesrouges.png", "images/chaussettesrouges.png",
+
+    // AUBERGINES — 2 paires par couleur
+    "images/auberginebleue.png", "images/auberginebleue.png",
+    "images/auberginebleue.png", "images/auberginebleue.png",
+    "images/auberginerouge.png", "images/auberginerouge.png",
+    "images/auberginerouge.png", "images/auberginerouge.png",
+
+    // PÊCHES — 2 paires par couleur
+    "images/abricotbleu.png", "images/abricotbleu.png",
+    "images/abricotbleu.png", "images/abricotbleu.png",
+    "images/abricotrouge.png", "images/abricotrouge.png",
+    "images/abricotrouge.png", "images/abricotrouge.png",
+
+    // CARTES SPÉCIALES
+    "images/streaming.png", "images/streaming.png",
+    "images/cadeau.png", "images/cadeau.png",
+    "images/supergift.png", "images/supergift.png",
+
+    // CARTES UNIQUES
+    "images/tornade.png",
+    "images/mort.png"
+
+];
+
+// Vérification du nombre de cartes
+console.log(
+    "TEAM SPICY — Nombre de cartes :",
+    cartesDeBaseTeamSpicy.length
+);
+// =====================================================
+// TEAM SPICY 2V2 — IDENTIFICATION DES ÉQUIPES
+// =====================================================
+
+function getEquipeTeamSpicy(numeroJoueur) {
+    if (numeroJoueur === 1 || numeroJoueur === 3) {
+        return "bleu";
+    }
+
+    if (numeroJoueur === 2 || numeroJoueur === 4) {
+        return "rouge";
+    }
+
+    return null;
+}
+// =====================================================
+// TEAM SPICY 2V2 — MÉLANGE DES CARTES RESTANTES
+// =====================================================
+
+function melangerCartesRestantesTeamSpicy(cartes, cartesTrouvees) {
+
+    const nouveauPlateau = [...cartes];
+
+    // Positions des cartes encore en jeu
+    const positionsLibres = [];
+
+    for (let i = 0; i < cartes.length; i++) {
+        if (cartesTrouvees[i] !== true) {
+            positionsLibres.push(i);
+        }
+    }
+
+    // Récupération des cartes à mélanger
+    const cartesAMelanger = positionsLibres.map(
+        index => cartes[index]
+    );
+
+    // Mélange
+    for (let i = cartesAMelanger.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [cartesAMelanger[i], cartesAMelanger[j]] =
+            [cartesAMelanger[j], cartesAMelanger[i]];
+    }
+
+    // Redistribution aux positions libres
+    positionsLibres.forEach(function(index, i) {
+        nouveauPlateau[index] = cartesAMelanger[i];
+    });
+
+    return nouveauPlateau;
+}
+function verifierVictoireTeamSpicy(cartesTrouvees, cartes) {
+
+    const bleuNaked = joueurEstNaked(
+        1, cartesTrouvees, cartes, 44
+    );
+
+    const rougeNaked = joueurEstNaked(
+        2, cartesTrouvees, cartes, 44
+    );
+
+    if (bleuNaked) {
+        return "rouge";
+    }
+
+    if (rougeNaked) {
+        return "bleu";
+    }
+
+    return null;
+}
+// =============================================
+// TEAM SPICY 2V2 — FENÊTRE DE VICTOIRE
+// =============================================
+
+function afficherVictoireTeamSpicy(partie) {
+
+    const fenetre = document.getElementById(
+        "fenetreVictoireTeam"
+    );
+
+    if (!fenetre) return;
+
+    const game = partie.game || {};
+    const gagnant = game.equipeGagnante;
+    const phase = game.phaseVictoire;
+    // TEAM SPICY — Bouton de consultation pendant ENCORE
+
+const boutonStopEncore = document.getElementById(
+    "demanderStopTeam"
+);
+
+if (boutonStopEncore) {
+
+    const monEquipe = getEquipeTeamSpicy(
+        Number(monNumero)
+    );
+
+    const afficherBouton =
+        Number(partie.mode) === 44 &&
+        phase === "encore" &&
+        monEquipe === gagnant;
+
+    boutonStopEncore.style.display =
+        afficherBouton ? "block" : "none";
+}
+
+    if (
+        Number(partie.mode) !== 44 ||
+        !gagnant ||
+        (phase !== "vote" && phase !== "terminee")
+    ) {
+        fenetre.style.display = "none";
+        return;
+    }
+
+    fenetre.style.display = "flex";
+
+    fenetre.classList.toggle(
+        "victoireBleue",
+        gagnant === "bleu"
+    );
+
+    fenetre.classList.toggle(
+        "victoireRouge",
+        gagnant === "rouge"
+    );
+
+    const equipeTexte =
+        gagnant === "bleu" ? "BLUE TEAM" : "RED TEAM";
+
+    document.getElementById("titreVictoireTeam")
+        .textContent = "🏆 " + equipeTexte + " WINS!";
+
+    document.getElementById("messageVictoireTeam")
+        .textContent =
+            "The " + equipeTexte +
+            " has won the game!";
+
+    const monEquipe = getEquipeTeamSpicy(
+        Number(monNumero)
+    );
+
+    const peutVoter =
+        phase === "vote" &&
+        monEquipe === gagnant;
+
+    document.getElementById("boutonsVictoireTeam")
+        .style.display = peutVoter ? "flex" : "none";
+
+    const votes = game.votesVictoire || {};
+const monVote = votes[Number(monNumero)];
+
+let texteStatut = "";
+
+if (phase === "terminee") {
+    texteStatut = "GAME OVER";
+} else if (monVote) {
+    texteStatut = "Vote registered. Waiting for your teammate...";
+} else if (peutVoter) {
+    texteStatut = "Choose STOP or ENCORE.";
+} else {
+    texteStatut = "Waiting for the winning team...";
+}
+
+document.getElementById("statutVotesTeam")
+    .textContent = texteStatut;
+
+document.getElementById("boutonsVictoireTeam")
+    .style.display =
+        peutVoter && !monVote ? "flex" : "none";
+}
+// =============================================
+// TEAM SPICY 2V2 — ENREGISTREMENT DES VOTES
+// =============================================
+
+async function voterVictoireTeamSpicy(choix) {
+
+    if (choix !== "stop" && choix !== "encore") {
+        return;
+    }
+
+    if (!codePartieActuelle) return;
+
+    const partieRef = ref(
+        db,
+        "parties/" + codePartieActuelle
+    );
+
+    const snapshot = await get(partieRef);
+
+    if (!snapshot.exists()) return;
+
+    const partie = snapshot.val();
+    const game = partie.game || {};
+
+    if (
+        Number(partie.mode) !== 44 ||
+        game.phaseVictoire !== "vote"
+    ) {
+        return;
+    }
+
+    const numero = Number(monNumero);
+
+    // Seuls les deux membres de l'équipe gagnante votent.
+    if (
+        getEquipeTeamSpicy(numero) !==
+        game.equipeGagnante
+    ) {
+        return;
+    }
+
+    const gameRef = ref(
+    db,
+    "parties/" + codePartieActuelle + "/game"
+);
+
+await runTransaction(gameRef, function (etat) {
+
+    if (!etat) return;
+
+    // Le vote doit toujours être ouvert.
+    if (etat.phaseVictoire !== "vote") {
+        return;
+    }
+
+    // Le vainqueur ne doit pas avoir changé.
+    if (
+        getEquipeTeamSpicy(numero) !==
+        etat.equipeGagnante
+    ) {
+        return;
+    }
+
+    if (!etat.votesVictoire) {
+        etat.votesVictoire = {};
+    }
+
+    // Un seul vote par joueur.
+    if (etat.votesVictoire[numero]) {
+        return;
+    }
+
+    etat.votesVictoire[numero] = choix;
+
+    return etat;
+
+});
+}
+// =============================================
+// TEAM SPICY 2V2 — BOUTONS STOP / ENCORE
+// =============================================
+
+document.getElementById("voteStopTeam")
+    .addEventListener("click", function () {
+        voterVictoireTeamSpicy("stop");
+    });
+
+document.getElementById("voteEncoreTeam")
+    .addEventListener("click", function () {
+        voterVictoireTeamSpicy("encore");
+    });
+    // =============================================
+// TEAM SPICY 2V2 — RÉSOLUTION DES VOTES
+// =============================================
+
+async function resoudreVotesTeamSpicy(partie) {
+
+    if (
+        Number(partie.mode) !== 44 ||
+        partie.game?.phaseVictoire !== "vote"
+    ) {
+        return;
+    }
+
+    const game = partie.game;
+    const votes = Object.values(
+        game.votesVictoire || {}
+    );
+
+    let nouvellePhase = null;
+
+    // Un seul STOP suffit à terminer la partie.
+    if (votes.includes("stop")) {
+        nouvellePhase = "terminee";
+    }
+
+    // Les deux gagnants doivent voter ENCORE.
+    else if (
+        votes.length === 2 &&
+        votes.every(vote => vote === "encore")
+    ) {
+        nouvellePhase = "encore";
+    }
+
+    if (!nouvellePhase || !codePartieActuelle) {
+        return;
+    }
+
+    const partieRef = ref(
+        db,
+        "parties/" + codePartieActuelle
+    );
+
+    // Vérifier que la décision n'a pas déjà été appliquée.
+    const snapshot = await get(partieRef);
+
+    if (!snapshot.exists()) return;
+
+    const gameActuel = snapshot.val().game || {};
+
+    if (gameActuel.phaseVictoire !== "vote") {
+        return;
+    }
+
+    const gameRef = ref(
+    db,
+    "parties/" + codePartieActuelle + "/game"
+);
+
+await runTransaction(gameRef, function (etat) {
+
+    if (!etat || etat.phaseVictoire !== "vote") {
+        return;
+    }
+
+    const votes = Object.values(
+        etat.votesVictoire || {}
+    );
+
+    let phase = null;
+
+    if (votes.includes("stop")) {
+        phase = "terminee";
+    } else if (
+        votes.length === 2 &&
+        votes.every(vote => vote === "encore")
+    ) {
+        phase = "encore";
+    }
+
+    if (!phase) return;
+
+    etat.phaseVictoire = phase;
+    etat.votesVictoire = {};
+
+    return etat;
+});
+}
+// =============================================
+// TEAM SPICY — NOUVELLE CONSULTATION STOP / ENCORE
+// =============================================
+
+document.getElementById("demanderStopTeam")
+    .addEventListener("click", async function () {
+
+        if (!codePartieActuelle) return;
+
+        const gameRef = ref(
+            db,
+            "parties/" + codePartieActuelle + "/game"
+        );
+
+        await runTransaction(gameRef, function (game) {
+
+            if (!game) return;
+
+            // Uniquement pendant ENCORE
+            if (game.phaseVictoire !== "encore") {
+                return;
+            }
+
+            // Seuls les gagnants peuvent demander un vote
+            if (
+                getEquipeTeamSpicy(Number(monNumero)) !==
+                game.equipeGagnante
+            ) {
+                return;
+            }
+
+            // Réouvrir le vote
+            game.phaseVictoire = "vote";
+            game.votesVictoire = {};
+
+            return game;
+        });
+
+    });
+    // =============================================
+// TEAM SPICY 2V2 — AFFICHAGE CARTE ÉVÉNEMENT
+// =============================================
+// =============================================
+// TEAM SPICY — SUIVI LOCAL DES ÉVÉNEMENTS
+// =============================================
+
+let dernierEvenementTeamAffiche = null;
+
+function synchroniserEvenementTeam(partie) {
+
+    if (Number(partie.mode) !== 44) return;
+
+    const game = partie.game || {};
+
+const evenement =
+    game.phaseVictoire === "terminee" && game.superGiftEquipe
+        ? creerRappelSuperGiftTeam(partie)
+        : game.evenementTeam;
+    if (!evenement || !evenement.id) return;
+
+    if (dernierEvenementTeamAffiche === evenement.id) {
+        return;
+    }
+
+    dernierEvenementTeamAffiche = evenement.id;
+
+    afficherCarteEvenementTeam(evenement);
+}
+// TEAM SPICY — Réinitialiser le suivi des événements
+function reinitialiserEvenementsTeam() {
+    dernierEvenementTeamAffiche = null;
+
+    const overlay = document.getElementById("teamEventOverlay");
+
+    if (overlay) {
+        overlay.style.display = "none";
+    }
+}
+function afficherCarteEvenementTeam(evenement) {
+
+    if (!evenement) return;
+
+    const overlay = document.getElementById(
+        "teamEventOverlay"
+    );
+
+    if (!overlay) return;
+
+    document.getElementById("teamEventImage").src =
+        evenement.image || "";
+
+    document.getElementById("teamEventTitle").textContent =
+        evenement.titre || "";
+
+    document.getElementById("teamEventMessage").textContent =
+        evenement.message || "";
+
+    overlay.style.display = "flex";
+}
+
+// Chaque joueur ferme sa carte indépendamment.
+document.getElementById("teamEventClose")
+    .addEventListener("click", function () {
+
+        document.getElementById(
+            "teamEventOverlay"
+        ).style.display = "none";
+
+    });
+    // =============================================
+// TEAM SPICY — COMPTER LES PAIRES SPÉCIALES
+// =============================================
+
+function compterPairesSpecialesTeam(
+    cartes,
+    cartesTrouvees,
+    image
+) {
+
+    let nombreCartesTrouvees = 0;
+
+    for (let i = 0; i < cartes.length; i++) {
+
+        if (
+            cartes[i] === image &&
+            cartesTrouvees[i] === true
+        ) {
+            nombreCartesTrouvees++;
+        }
+
+    }
+
+    return Math.floor(nombreCartesTrouvees / 2);
+}
+// =============================================
+// TEAM SPICY — ÉVÉNEMENTS AUBERGINE / ABRICOT
+// =============================================
+
+function creerEvenementDefiTeam(
+    image,
+    cartes,
+    cartesTrouvees,
+    numeroJoueur
+) {
+
+    const estAubergine = image.includes("aubergine");
+    const estAbricot = image.includes("abricot");
+
+    if (!estAubergine && !estAbricot) {
+        return null;
+    }
+
+    const numeroPaire = compterPairesSpecialesTeam(
+        cartes,
+        cartesTrouvees,
+        image
+    );
+
+   const equipe = getEquipeTeamSpicy(
+    Number(numeroJoueur)
+) === "bleu"
+    ? "BLUE TEAM"
+    : "RED TEAM";
+    let titre;
+    let message;
+
+    if (estAubergine) {
+
+        const duree = numeroPaire === 1 ? 30 : 60;
+
+        titre = "🍆 CHALLENGE!";
+
+        message =
+            equipe + " CHALLENGE\n\n" +
+            duree + " SECONDS\n\n" +
+            "The team that found this pair chooses " +
+            "which opposing player takes the challenge.";
+
+    } else {
+
+        const nombre = numeroPaire === 1 ? 10 : 20;
+
+        titre = "🍑 SPANKING TIME!";
+
+        message =
+            equipe + " CHALLENGE\n\n" +
+            nombre + " SPANKINGS\n\n" +
+            "The team that found this pair chooses " +
+            "which opposing player takes the challenge.";
+    }
+
+    return {
+        id: "defi-" + Date.now(),
+        image: image,
+        titre: titre,
+        message: message
+    };
+}
+// =============================================
+// TEAM SPICY — ÉVÉNEMENT GIFT
+// =============================================
+
+function creerEvenementGiftTeam(numeroJoueur) {
+
+    const equipe = getEquipeTeamSpicy(
+        Number(numeroJoueur)
+    ) === "bleu"
+        ? "BLUE TEAM"
+        : "RED TEAM";
+
+    return {
+        id: "gift-" + Date.now(),
+        image: "images/cadeau.png",
+        titre: "🎁 GIFT TIME!",
+        message:
+            equipe + " WINS A GIFT!\n\n" +
+            "The team that found this pair chooses " +
+            "a challenge for BOTH opposing players.\n\n" +
+            "The challenge must be completed immediately."
+    };
+}
+// =============================================
+// TEAM SPICY — ÉVÉNEMENT SUPER GIFT
+// =============================================
+
+function creerEvenementSuperGiftTeam(numeroJoueur) {
+
+    const equipe = getEquipeTeamSpicy(
+        Number(numeroJoueur)
+    ) === "bleu"
+        ? "bleu"
+        : "rouge";
+
+    const nomEquipe = equipe === "bleu"
+        ? "BLUE TEAM"
+        : "RED TEAM";
+
+    return {
+        id: "supergift-" + Date.now(),
+        image: "images/supergift.png",
+        titre: "🎁 SUPER GIFT!",
+        message:
+            nomEquipe + " WINS A SUPER GIFT!\n\n" +
+            "Choose a challenge and save it until the end of the game.\n\n" +
+            "If your team wins, BOTH opponents must complete it.\n\n" +
+            "If your team loses, ONE opponent must complete it."
+    };
+}
+// =============================================
+// TEAM SPICY — RAPPEL FINAL DU SUPER GIFT
+// =============================================
+
+function creerRappelSuperGiftTeam(partie) {
+
+    const game = partie.game || {};
+
+    if (!game.superGiftEquipe || !game.equipeGagnante) {
+        return null;
+    }
+
+    const equipeGift = game.superGiftEquipe;
+    const equipeGagnante = game.equipeGagnante;
+
+    const nomEquipe = equipeGift === "bleu"
+        ? "BLUE TEAM"
+        : "RED TEAM";
+
+    const message = equipeGift === equipeGagnante
+        ? "BOTH opposing players must complete the saved challenge."
+        : "ONE player from the winning team must complete the saved challenge.";
+
+    return {
+        id: "supergift-final",
+        image: "images/supergift.png",
+        titre: "🎁 SUPER GIFT — FINAL CHALLENGE!",
+        message:
+            nomEquipe + " owns the Super Gift!\n\n" +
+            message + "\n\n" +
+            "Complete the challenge chosen when the Super Gift was discovered."
+    };
+}

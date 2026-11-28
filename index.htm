@@ -297,6 +297,7 @@
     </button>
 
 </div>
+
 <body>
     
 </div>
@@ -414,6 +415,10 @@ The more players we have, the more fun (and chaos) we can create together. 😈
 <label>
     <input type="radio" name="modeJoueurs" value="4">
     4 Players
+</label>
+<label>
+    <input type="radio" name="modeJoueurs" value="44">
+    🌶️ Team Spicy 2v2
 </label>
 <label>
     <input type="radio" name="modeJoueurs" value="solo">
@@ -602,6 +607,7 @@ Try another game mode below to find players faster.
             <button id="mode4" class="boutonMode">
                 4 Players
             </button>
+            
 
         </div>
 
@@ -617,6 +623,7 @@ Try another game mode below to find players faster.
 </div>
 
 <div id="howToPlay" style="display:none;">
+    <div id="reglesClassiques">
             <h2>⚔️ HOW TO PLAY</h2>
 
             <h3>🎯 YOUR MISSION</h3>
@@ -652,9 +659,44 @@ Try another game mode below to find players faster.
 
             <br>
 
-            <button id="continuerJeu">
-                START GAME
-            </button>
+        
+                </div>
+
+<!-- TEAM SPICY 2V2 — RÈGLES -->
+<div id="reglesTeamSpicy" style="display:none;">
+
+    <h2>🌶️ TEAM SPICY 2V2</h2>
+
+    <h3>🔵 BLUE TEAM vs 🔴 RED TEAM</h3>
+
+    <p>🤝 Two players per team.<br>
+    Take turns: B1 → R1 → B2 → R2.</p>
+
+    <p>👕 Find clothing pairs to make<br>
+    BOTH opponents remove the matching item.</p>
+
+    <p>🍆 🍑 Special pairs trigger challenges<br>
+    for the opposing team.</p>
+
+    <p>🎁 Gifts and 📹 camera cards<br>
+    trigger special actions.</p>
+
+    <p>🌪️ Twister reshuffles the remaining cards.<br>
+    💀 Death removes one player from the turns.</p>
+
+    <p>🏆 The first team to lose all four<br>
+    clothing items loses the game.</p>
+
+    <p>✨ The winners may choose STOP or ENCORE.<br>
+    Both teammates must agree to continue.</p>
+
+    <p>🤝 Respect consent and every player.</p>
+
+</div>
+
+<button id="continuerJeu">
+    START GAME
+</button>
 
         </div>
        <div id="soloModes" style="display:none;">
@@ -1134,7 +1176,82 @@ Try another game mode below to find players faster.
 
 </div>
     </div>
+ 
+
+
+<!-- ===================================== -->
+<!-- TEAM SPICY 2V2 — VICTORY MODAL -->
+<!-- ===================================== -->
+
+<div
+    id="fenetreVictoireTeam"
+    class="fenetreVictoireTeam"
+    style="display:none;">
+
+    <div class="contenuVictoireTeam">
+
+        <h2 id="titreVictoireTeam">
+            🏆 TEAM VICTORY!
+        </h2>
+
+        <p id="messageVictoireTeam"></p>
+
+        <div id="boutonsVictoireTeam">
+
+            <button
+                id="voteStopTeam"
+                type="button">
+                🛑 STOP
+            </button>
+
+            <button
+                id="voteEncoreTeam"
+                type="button">
+                🔥 ENCORE
+            </button>
+
+        </div>
+
+        <p id="statutVotesTeam"></p>
+
+    </div>
 
 </div>
+<!-- TEAM SPICY — STOP PENDANT ENCORE -->
+<button
+    id="demanderStopTeam"
+    type="button"
+    style="display:none;">
+    🛑 STOP / ENCORE
+</button>
+<!-- ===================================== -->
+<!-- TEAM SPICY 2V2 — EVENT CARD -->
+<!-- ===================================== -->
 
-    
+<div id="teamEventOverlay" style="display:none;">
+
+    <div id="teamEventCard">
+
+        <div class="teamEventHeader">
+            PLAYBATTLE — EVENT CARD
+        </div>
+
+        <img
+            id="teamEventImage"
+            src=""
+            alt="Event"
+        >
+
+        <h2 id="teamEventTitle"></h2>
+
+        <p id="teamEventMessage"></p>
+
+        <button
+            id="teamEventClose"
+            type="button">
+            GOT IT!
+        </button>
+
+    </div>
+
+</div>
