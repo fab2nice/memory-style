@@ -416,8 +416,8 @@ The more players we have, the more fun (and chaos) we can create together. 😈
     <input type="radio" name="modeJoueurs" value="4">
     4 Players
 </label>
-<label>
-    <input type="radio" name="modeJoueurs" value="44">
+<label style="display:none;">
+    <input type="radio" name="modeJoueurs" value="44" disabled>
     🌶️ Team Spicy 2v2
 </label>
 <label>
@@ -434,7 +434,11 @@ The more players we have, the more fun (and chaos) we can create together. 😈
     <button id="startSolo" class="boutonMenu" style="display:none;">
     Start Game
 </button>
-
+<button id="startLuckyWheel"
+        class="boutonMenu"
+        onclick="location.href='wheel/index.html'">
+    🎡 LUCKY WHEEL
+</button>
    <details id="zonePrivateGame">
 
     <summary>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#120d24">
+  <title>Lucky Wheel · PlayBattle</title>
+  <link rel="stylesheet" href="./wheel.css">
+  <script defer src="./wheel.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <span class="brand"><span aria-hidden="true">✦</span> PlayBattle</span>
+      <div class="partner">
+        <a id="kmit" class="kmit" target="_blank" rel="noopener noreferrer" aria-disabled="true" aria-describedby="kmit-note">Kmit <span aria-hidden="true">↗</span></a>
+        <small id="kmit-note">Lien à configurer</small>
+      </div>
+    </header>
+
+    <main class="game">
+      <section class="controls" aria-labelledby="title">
+        <h1 id="title">Lucky<br><em>Wheel</em></h1>
+        <div id="session" class="session"><p id="session-status"></p><button id="create" type="button">Créer une partie publique</button><button id="share" type="button" hidden>Copy spectator link</button><button id="new" type="button">New game</button><button id="quit" type="button">Quit</button></div><div class="credits">
+          <p id="counter">Spins remaining</p>
+          <progress id="meter" max="10" value="0" aria-label="Spins remaining"></progress>
+        </div>
+        <button id="spin" type="button" disabled>SPIN <span aria-hidden="true">↻</span></button>
+        <div class="status" role="status" aria-atomic="true">
+          <p id="message"></p>
+          <div id="result" hidden>
+            <h2 id="result-title"></h2>
+            <p id="result-text"></p>
+          </div>
+        </div>
+      </section>
+
+      <div class="stage" aria-hidden="true">
+        <div class="rim">
+          <div id="wheel" class="wheel"></div>
+          <div class="hub">✦</div>
+        </div>
+        <div class="pointer"></div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

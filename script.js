@@ -6776,6 +6776,62 @@ bouton.addEventListener(
 
 
 surveillerSoloSpicyPublic();
+function surveillerLuckyWheelPublic() {
+
+    onValue(ref(db, "luckyWheel"), function (snapshot) {
+
+        document.querySelectorAll(".partieLuckyWheel")
+            .forEach(element => element.remove());
+
+        const parties = snapshot.val();
+
+        if (!parties) return;
+
+        for (const code in parties) {
+
+            const partie = parties[code];
+
+            if (!partie.joueur || !partie.spin) continue;
+
+            const spectateurs = Object.keys(
+                partie.spectateurs || {}
+            ).length;
+
+            const restants = 10 - partie.spin.used;
+
+            const bouton = document.createElement("button");
+
+            bouton.className =
+                "partiePublique partieLuckyWheel";
+
+            bouton.style.whiteSpace = "pre-line";
+            bouton.style.width = "100%";
+bouton.style.height = "auto";
+bouton.style.minHeight = "75px";
+bouton.style.padding = "10px";
+bouton.style.lineHeight = "1.5";
+bouton.style.borderColor = "#d9a441";
+
+            bouton.textContent =
+    "🎡 LUCKY WHEEL\n" +
+    partie.joueur + "\n" +
+    "👁 " + spectateurs + " | " +
+    restants + "/10 spins";
+
+            bouton.addEventListener("click", function () {
+
+                location.href =
+                    "wheel/index.html?watch=" +
+                    encodeURIComponent(code);
+
+            });
+
+            partiesPubliques.appendChild(bouton);
+        }
+    });
+}
+
+surveillerLuckyWheelPublic();
 // =====================================================
 // SOLO SPICY - SPECTATOR
 // =====================================================
