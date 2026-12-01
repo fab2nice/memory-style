@@ -24,12 +24,15 @@ body {
 .partner { text-align: right; }
 .kmit {
   display: inline-block;
-  border: 1px solid #ffffff54;
+  background: linear-gradient(135deg, #ffe79d, #ffc34e);
+  border: 2px solid #ffd56e;
   border-radius: 2rem;
-  padding: .42rem .85rem;
-  color: inherit;
+  padding: .75rem 1.5rem;
+  color: #291631;
   text-decoration: none;
-  font-weight: 700;
+  font-size: 1.1rem;
+  font-weight: 900;
+  box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
 }
 .kmit[aria-disabled="true"] { color: #d9cced; }
 .partner small { display: block; margin-top: .2rem; color: #d9cced; }

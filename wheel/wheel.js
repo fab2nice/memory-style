@@ -302,4 +302,7 @@ ui.quit.onclick=async()=>{try{await leave();location.href='../index.htm'}catch(e
 buildWheel();if(code){spinButton.disabled=true;status('Connecting…');join().catch(e=>{status(e.message);spinButton.disabled=true;ui.new.hidden=spectator})}else{renderSavedState();
   status('Creating game...');
 create();}
-spinButton.addEventListener('click',()=>code?remoteSpin():spin());window.addEventListener('storage',e=>{if(!code&&!busy&&(e.key===storageKey||e.key===null))renderSavedState()});
+spinButton.addEventListener('click',()=>code?remoteSpin():spin());window.addEventListener('storage',e=>{if(!code&&!busy&&(e.key===storageKey||e.key===null))
+  renderSavedState()}
+);
+  
