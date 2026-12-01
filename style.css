@@ -884,29 +884,21 @@ transition: 0.2s;
 
 }
 #infoUpdate {
-
     width: 100%;
-
     max-width: 900px;
-
     margin: 15px auto;
+    padding: 25px;
 
-    padding: 12px 20px;
+    background: linear-gradient(135deg, #0b291c, #1b5035, #0b291c);
+    border: 2px solid #d4af37;
+    border-radius: 12px;
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
 
-   background:  #087EAE;
-
-    color: white;
-
-    border-radius: 8px;
-
+    color: #fffaf0;
     text-align: center;
-
     font-size: 15px;
-
-    line-height: 1.5;
-
+    line-height: 1.6;
     box-sizing: border-box;
-
 }
 #profileModal,
 #viewProfileModal {
