@@ -264,20 +264,26 @@ async function remoteSpin() {
     spinButton.disabled = true;
     result.hidden = true;
 
+    const gameCode = code;
+
     try {
         const id = drawGage().id;
 
         const reservation = await api.runTransaction(
-            path('/spin'),
-            v => {
-                v = v || empty;
+            path(),
+            room => {
+                if (!room) return;
+
+                const v = room.spin || empty;
 
                 if (v.used >= config.maxSpins) return;
 
-                return {
+                room.spin = {
                     used: v.used + 1,
                     lastId: id
                 };
+
+                return room;
             },
             { applyLocally: false }
         );
@@ -285,11 +291,40 @@ async function remoteSpin() {
         if (!reservation.committed) {
             busy = false;
             if (remoteState) showState(remoteState);
+            return;
+        }
+
+        const room = reservation.snapshot.val();
+
+        if (
+            room.spin.used === config.maxSpins &&
+            Object.keys(room.spectateurs || {}).length > 0
+        ) {
+            try {
+                await api.runTransaction(
+                    api.ref(db, "stats/luckyWheel"),
+                    stats => {
+                        stats = stats || {};
+                        stats.completedRooms = stats.completedRooms || {};
+
+                        if (stats.completedRooms[gameCode]) return;
+
+                        stats.completedRooms[gameCode] = true;
+                        stats.completedGames =
+                            (stats.completedGames || 0) + 1;
+
+                        return stats;
+                    },
+                    { applyLocally: false }
+                );
+            } catch (error) {
+                console.error("Lucky Wheel stats:", error);
+            }
         }
 
     } catch (e) {
         busy = false;
-        status('Lancer refusé : ' + e.message);
+        status("Spin failed: " + e.message);
         if (remoteState) showState(remoteState);
     }
 }
