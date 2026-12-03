@@ -9,7 +9,7 @@ const config = {
     { id: "03", label: "Spank", text: "Spank x10." },
     { id: "04", label: "Masturbate", text: "Masturbate 30s." },
     { id: "05", label: "Hit", text: "hit your sex 10x." },
-    { id: "06", label: "Behind", text: "show yourself from behind" },
+    { id: "06", label: "Camera on", text: "eep your camera on until the end of the game," },
     { id: "07", label: "Position", text: "Get into the position that each spectator asks of you." },
     { id: "08", label: "Strip", text: "take off an item of clothing" },
     { id: "09", label: "Masturbate", text: "Masturbate 60s." },
@@ -22,7 +22,7 @@ const config = {
     { id: "16", label: "Naked", text: "Get completely naked right away." },
     { id: "17", label: "Masturbate", text: "Masturbate 30s." },
     { id: "18", label: "Hit", text: "hit your sex x20" },
-    { id: "19", label: "Lucky", text: "choose an item of clothing to put back on" },
+    { id: "19", label: "Lucky", text: "Spectators, it’s your turn! 30 seconds of masturbation." },
     { id: "20", label: "Strip", text: "take off an item of clothing." },
   ],
 };
@@ -340,4 +340,5 @@ create();}
 spinButton.addEventListener('click',()=>code?remoteSpin():spin());window.addEventListener('storage',e=>{if(!code&&!busy&&(e.key===storageKey||e.key===null))
   renderSavedState()}
 );
+
   

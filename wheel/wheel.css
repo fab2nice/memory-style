@@ -149,3 +149,16 @@ progress { display: block; width: min(100%, 16rem); height: .42rem; accent-color
 }
 
 .session{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}.session p{flex-basis:100%}.session button{padding:.55rem .8rem;border:1px solid #d5ad68;border-radius:8px;background:#302345;color:#fff;cursor:pointer}.session button:disabled{opacity:.5}
+.controls .partner {
+    display: flex;
+    justify-content: flex-start;
+    align-items: flex-start;
+    margin-top: 20px;
+}
+
+.controls .partner .kmit {
+    width: 250px;
+    box-sizing: border-box;
+    text-align: center;
+    margin: 0;
+}
