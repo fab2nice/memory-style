@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <title>PlayBattle</title>
-    <link rel="stylesheet" href="style.css?v=20261201">
+    <link rel="stylesheet" href="style.css?v=20261206">
 </head>
 <!-- =====================================================
      SOLO SPICY - WAITING ROOM
@@ -321,16 +321,22 @@
 </h2>
 
 <h3 style="color:#ffdf65; margin:15px 0 8px;">
-    🎡 Introducing Lucky Wheel!
+    🎮 Discover our new Arcade Games!
 </h3>
 
-<p style="margin:0 0 20px; font-weight:normal;">
+<p style="margin:0 0 15px; font-weight:normal;">
+    <strong>🎡 Lucky Wheel:</strong>
     No cards, no memory skills, no strategy...
-    just luck! You have 10 spins to discover
-    what the wheel has in store for you.
-    Play alone or welcome spectators, and enjoy
-    live video and chat through Kmeet.
-    Give it a try and let me know what you think!
+    just luck! 10 spins, unexpected surprises
+    and optional spectators.
+</p>
+
+<p style="margin:0 0 20px; font-weight:normal;">
+    <strong>🏓 Beer Pong:</strong>
+    For the first time on PlayBattle, your aiming skills will make the difference! 
+    Challenge another player in a 1 vs 1 duel. 10 cups, one winner... and a few surprises along the way!
+
+    Enjoy live video and chat through Kmeet. Give it a try and let me know what you think!
 </p>
 
 <h3 style="color:#ffdf65; margin:15px 0 8px;">
@@ -359,16 +365,7 @@
     does the Memory game!
 </p>
 
-<h3 style="color:#ffdf65; margin:15px 0 8px;">
-    🎅 Christmas has arrived!
-</h3>
 
-<p style="margin:0 0 20px; font-weight:normal;">
-    Even our cards have dressed up for the holidays!
-    More improvements and new ideas are coming.
-    In the meantime, have fun, respect each other
-    and enjoy the festive season.
-</p>
 
 <p style="font-style:italic;">
     See you in the game!
@@ -436,6 +433,20 @@
 
 </div>
 
+<div class="homeGamesLayout">
+<aside class="homePanel arcadePanel">
+<h2>🎮 ARCADE GAMES</h2>
+<button id="startLuckyWheel"
+        class="boutonMenu"
+        onclick="location.href='wheel/index.html'">
+    🎡 LUCKY WHEEL<br><small>Solo &amp; spectators</small>
+</button>
+<button id="startBeerPong" class="boutonMenu" onclick="location.href='beerpong/index.html'">🏓 BEER PONG<br><small>1 vs 1</small></button>
+<p class="arcadeSoon">More games coming soon</p>
+</aside>
+<div class="homeMainGames">
+<section class="homePanel memoryPanel">
+<h2>🃏 MEMORY GAMES</h2>
 <div id="zoneJeu">
 <label>
     <input type="radio" name="modeJoueurs" value="2" checked>
@@ -470,11 +481,7 @@
     <button id="startSolo" class="boutonMenu" style="display:none;">
     Start Game
 </button>
-<button id="startLuckyWheel"
-        class="boutonMenu"
-        onclick="location.href='wheel/index.html'">
-    🎡 LUCKY WHEEL
-</button>
+
    <details id="zonePrivateGame">
 
     <summary>
@@ -500,23 +507,18 @@
 
 </div>
 
-<div id="colonneParties">
+
+</section>
+<section class="homePanel openGamesPanel">
+<h2>🎮 Open Games</h2>
+<div id="partiesPubliques"></div>
+</section>
+<div class="homeCommunityGrid">
+<div id="colonneParties" class="homePanel">
 <h2>🟢 Online Players</h2>
-
-<div id="joueursEnLigne">
+<div id="joueursEnLigne"></div>
 </div>
-
-<br>
-
-<br>
-        <h3>🎮 Open Games</h3>
-
-        <div id="partiesPubliques">
-        </div>
-
-    </div>
-
-    <div id="colonneCommunity">
+<div id="colonneCommunity" class="homePanel">
 
         <h3>🌍 Live Community</h3>
 
@@ -537,11 +539,12 @@
         </div>
 
     </div>
-
 </div>
-        </div>
-
-    </div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <div class="legalLink">
     <a href="legal.html">
         Legal & Privacy

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101522">
+  <title>Beer Pong</title>
+  <link rel="stylesheet" href="beerpong.css">
+  <script type="module" src="lobby.js"></script>
+</head>
+<body>
+  <main class="game">
+<header class="masthead"><div><div class="eyebrow">PLAYBATTLE / ARCADE</div><h1>Beer <span>Pong</span></h1><div class="subtitle">ONLINE DUEL · 1 VS 1</div></div></header>
+<div class="scoreboard"><section class="player red"><h2 id="host">Waiting...</h2><p>Player 1</p></section><section class="player blue"><h2 id="guest">Waiting...</h2><p>Player 2</p></section></div>
+<p id="status" class="result" role="status">Connecting...</p>
+<div class="toolbar"><button id="video" class="video" disabled>VIDEO &amp; CHAT</button></div>
+<button id="start" disabled>START GAME</button>
+<button id="quit">QUIT GAME</button>
+</main>
+<template id="local-game-template"><main class="game">
+    <header class="masthead">
+      <div><div class="eyebrow">PLAYBATTLE / ARCADE</div><h1>Beer <span>Pong</span></h1><div class="subtitle">NEON ARENA</div></div>
+      <button id="new-game" type="button">NEW GAME</button>
+    </header>
+    <div id="arena">
+    <div class="scoreboard" aria-label="Scoreboard">
+      <section class="player red" id="player-0">
+        <h2>Red <span class="active-tag">ACTIVE</span></h2>
+        <p><strong class="remaining">10</strong> cups left</p>
+        <div class="cup-meter"></div><p>Drunk Level <strong class="level">0 / 3</strong></p>
+      </section>
+      <section class="player blue" id="player-1">
+        <h2>Blue <span class="active-tag">ACTIVE</span></h2>
+        <p><strong class="remaining">10</strong> cups left</p>
+        <div class="cup-meter"></div><p>Drunk Level <strong class="level">0 / 3</strong></p>
+      </section>
+    </div>
+    <div class="toolbar"><button class="video" disabled title="Coming soon">▣ VIDEO &amp; CHAT</button><span>LOCAL DUEL</span></div>
+    <p id="turn" class="turn"></p><div class="timer"><div id="timer-fill"></div></div>
+    <div class="table-frame">
+      <canvas id="table" width="600" height="420" role="img"
+        aria-label="Beer pong table. Blue cups at the top. Red cups at the bottom."></canvas>
+    </div>
+    <div class="controls">
+      <button id="throw" type="button">THROW</button>
+      <p class="hint">Aim near the center of a cup.</p>
+    </div>
+    <p id="result" class="result" role="status" aria-atomic="true"></p>
+    <footer>DRINK is a virtual visual penalty. Dares are optional.</footer>
+    </div>
+    <section id="end-screen" hidden>
+      <div class="end-trophy" aria-hidden="true">🏆</div><h2 id="winner-name"></h2><p class="subtitle">GAME OVER</p>
+      <div class="scoreboard end-scores">
+        <section class="end-player red"><h3 id="end-name-0"></h3><strong id="end-score-0"></strong><p>Cups hit</p><p id="end-label-0"></p></section>
+        <section class="end-player blue"><h3 id="end-name-1"></h3><strong id="end-score-1"></strong><p>Cups hit</p><p id="end-label-1"></p></section>
+      </div>
+      <section class="final-dare"><h2>🔥 FINAL DARE</h2><p>The winner chooses the final dare in the Kmeet chat. The loser may decline.</p></section>
+      <p id="end-status" role="status"></p>
+      <button id="end-video" class="video">VIDEO &amp; CHAT</button>
+      <button id="play-again">PLAY AGAIN</button>
+      <button id="end-quit">QUIT GAME</button>
+    </section>
+    <dialog id="cup-popup" aria-labelledby="popup-title" aria-describedby="popup-text">
+      <div class="popup-kicker" id="popup-player"></div>
+      <div class="popup-symbol" id="popup-symbol" aria-hidden="true"></div>
+      <h2 id="popup-title"></h2>
+      <p id="popup-text"></p>
+      <button id="popup-continue" type="button">CONTINUE</button>
+    </dialog>
+  </main></template>
+</body>
+</html>

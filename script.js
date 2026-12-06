@@ -6832,6 +6832,79 @@ bouton.style.borderColor = "#d9a441";
 }
 
 surveillerLuckyWheelPublic();
+function surveillerBeerPongPublic() {
+
+    let partiesBeerPong = {};
+
+    function afficherPartiesBeerPong() {
+
+        document.querySelectorAll(".partieBeerPong")
+            .forEach(element => element.remove());
+
+        for (const code in partiesBeerPong) {
+
+            const partie = partiesBeerPong[code];
+
+            if (partie.status !== "waiting") continue;
+            if (!partie.host?.name || partie.guest) continue;
+
+            const bouton = document.createElement("button");
+
+            bouton.className =
+                "partiePublique partieBeerPong";
+
+            bouton.style.whiteSpace = "pre-line";
+            bouton.style.width = "100%";
+            bouton.style.height = "auto";
+            bouton.style.minHeight = "75px";
+            bouton.style.padding = "10px";
+            bouton.style.lineHeight = "1.5";
+
+            bouton.textContent =
+                "🏓 BEER PONG\n" +
+                "By " + partie.host.name + "\n" +
+                "1/2 players";
+
+            bouton.addEventListener("click", function () {
+
+                const pseudo =
+                    localStorage.getItem("profilConnecte");
+
+                if (!pseudo) {
+                    alert("Please connect to your profile first.");
+                    return;
+                }
+
+                if (pseudo === partie.host.name) {
+                    alert("This is your own game.");
+                    return;
+                }
+
+                location.href =
+                    "beerpong/index.html?join=" +
+                    encodeURIComponent(code);
+
+            });
+
+            partiesPubliques.appendChild(bouton);
+        }
+    }
+
+    onValue(ref(db, "beerPong"), function (snapshot) {
+
+        partiesBeerPong = snapshot.val() || {};
+        afficherPartiesBeerPong();
+
+    });
+
+    onValue(ref(db, "parties"), function () {
+
+        afficherPartiesBeerPong();
+
+    });
+}
+
+surveillerBeerPongPublic();
 // =====================================================
 // SOLO SPICY - SPECTATOR
 // =====================================================
