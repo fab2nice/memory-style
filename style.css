@@ -1887,3 +1887,10 @@ transition: 0.2s;
   .arcadePanel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .arcadePanel h2, .arcadeSoon { grid-column: 1 / -1; }
 }
+
+/* Separate account actions */
+#accueil #compteAccueil { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 12px; }
+#accueil #compteAccueil button { height: 45px; width: 150px; }
+#profileModal > input, #profileModal .passwordField { margin: 8px auto; }
+#profileModal .profileButtons button { height: 48px; width: 145px; }
+@media (max-width: 480px) { #profileModal .profileColumns { gap: 12px; } #profileModal .profileButtons { gap: 8px; } }

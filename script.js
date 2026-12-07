@@ -1900,7 +1900,7 @@ dessinerPlateau(partie);
 boutonCreer.addEventListener("click", async function () {
     if (!profilConnecte) {
     alert("A player profile is required to play.");
-    profileModal.style.display = "block";
+    ouvrirFormulaireProfil("login");
     return;
 }
     pseudoActuel = champPseudo.value.trim();
@@ -2060,7 +2060,7 @@ quitterLobby.addEventListener(
 boutonRejoindre.addEventListener("click", async function () {
     if (!profilConnecte) {
     alert("A player profile is required to play.");
-    profileModal.style.display = "block";
+    ouvrirFormulaireProfil("login");
     return;
 }
     pseudoActuel = champPseudo.value.trim();
@@ -2394,16 +2394,41 @@ const plateauMelange =
     
 
 });
-connectProfile.addEventListener(
-    "click",
-    function () {
-         console.log("Create Profile");
-
-        profileModal.style.display =
-            "block";
-
-    }
-);
+const createProfileHome = document.getElementById("createProfileHome");
+const editProfileHome = document.getElementById("editProfileHome");
+editProfileHome.addEventListener("click", () => {
+    if (profilConnecte) ouvrirFormulaireProfil("edit");
+});
+function ouvrirFormulaireProfil(mode) {
+    editionProfil = mode === "edit";
+    const login = mode === "login";
+    document.getElementById("profileTitle").textContent = login ? "LOGIN" : editionProfil ? "EDIT PROFILE" : "CREATE PROFILE";
+    profileNickname.value = editionProfil ? profilConnecte.nickname : "";
+    profileNickname.readOnly = editionProfil;
+    profilePassword.value = "";
+    profilePassword.type = "password";
+    profilePassword.autocomplete = mode === "create" ? "new-password" : "current-password";
+    profileConfirmPassword.value = "";
+    profileConfirmPassword.style.display = login ? "none" : "";
+    profileModal.querySelector(".profileColumns").style.display = login ? "none" : "";
+    profileModal.querySelector(".profileBottom").style.display = login ? "none" : "";
+    loginProfile.style.display = login ? "" : "none";
+    saveProfile.style.display = login ? "none" : "";
+    saveProfile.textContent = editionProfil ? "Save Changes" : "Create Profile";
+    profileCountry.value = editionProfil ? (profilConnecte.country || "") : "";
+    const gender = editionProfil ? profilConnecte.gender : "man";
+    profileModal.querySelectorAll('input[name="gender"]').forEach(el => { el.checked = el.value === gender; });
+    const preferences = editionProfil ? (profilConnecte.playWith || {}) : {men:true,women:true,couples:true,martians:false};
+    playMen.checked = !!preferences.men;
+    playWomen.checked = !!preferences.women;
+    playCouples.checked = !!preferences.couples;
+    playMartians.checked = !!preferences.martians;
+    over18.checked = false;
+    profileModal.style.display = "block";
+    profileNickname.focus();
+}
+connectProfile.addEventListener("click", () => ouvrirFormulaireProfil("login"));
+createProfileHome.addEventListener("click", () => ouvrirFormulaireProfil("create"));
 logoutProfile.addEventListener("click", function () {
 
     profilConnecte = null;
@@ -2417,12 +2442,14 @@ logoutProfile.addEventListener("click", function () {
     pseudo.value = "";
 
     connectProfile.innerHTML =
-        "👤<br>Connect";
+        "👤 Login";
 
     logoutProfile.style.display =
         "none";
         connectProfile.style.display =
     "inline-block";
+    createProfileHome.style.display = "inline-block";
+    editProfileHome.style.display = "none";
 
 });
 
@@ -3311,6 +3338,10 @@ if (snapshot.exists() && editionProfil === false) {
 if (editionProfil === true) {
 
     const ancienProfil = snapshot.val();
+    if (!profilConnecte || !ancienProfil || profilConnecte.nickname !== profileNickname.value || ancienProfil.password !== await hashPassword(profilePassword.value)) {
+        alert("Wrong password or profile unavailable.");
+        return;
+    }
 
     await set(profilRef, {
         ...ancienProfil,
@@ -3388,6 +3419,10 @@ if (editionProfil === true) {
 });
 
 alert("Profile created successfully!");
+const nouveauPseudo = profileNickname.value;
+ouvrirFormulaireProfil("login");
+profileNickname.value = nouveauPseudo;
+profilePassword.focus();
 
 });
 async function hashPassword(password) {
@@ -3459,6 +3494,8 @@ logoutProfile.style.display =
     "inline-block";
     connectProfile.style.display =
     "none";
+    createProfileHome.style.display = "none";
+    editProfileHome.style.display = "inline-block";
     });
 async function reconnecterProfil(
     pseudoSauvegarde
@@ -3499,6 +3536,8 @@ logoutProfile.style.display =
     "inline-block";
     connectProfile.style.display =
     "none";
+    createProfileHome.style.display = "none";
+    editProfileHome.style.display = "inline-block";
 
 }
 async function voirProfil(nom) {
@@ -3616,23 +3655,9 @@ viewProfileModal.style.display =
 
 }
 editProfile.addEventListener("click", function () {
-    editionProfil = true;
-saveProfile.textContent = "Save Changes";
-    if (!profilConnecte) {
-        return;
-    }
-
+    if (!profilConnecte) return;
     viewProfileModal.style.display = "none";
-
-    profileNickname.value =
-        profilConnecte.nickname;
-
-    profileCountry.value =
-        profilConnecte.country || "";
-
-    profileModal.style.display =
-        "block";
-
+    ouvrirFormulaireProfil("edit");
 });
 window.voirProfil = voirProfil;
 const boutonsModeJoueurs = document.querySelectorAll(
@@ -3686,8 +3711,7 @@ boutonStartSolo.addEventListener(
                 "A player profile is required to play Solo mode."
             );
 
-            profileModal.style.display =
-                "block";
+            ouvrirFormulaireProfil("login");
 
             return;
 
