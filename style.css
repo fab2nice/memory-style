@@ -1894,3 +1894,17 @@ transition: 0.2s;
 #profileModal > input, #profileModal .passwordField { margin: 8px auto; }
 #profileModal .profileButtons button { height: 48px; width: 145px; }
 @media (max-width: 480px) { #profileModal .profileColumns { gap: 12px; } #profileModal .profileButtons { gap: 8px; } }
+/* Boutons de gestion du compte sur une seule ligne */
+#accueil #compteAccueil {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+#accueil #compteAccueil button {
+    width: 150px;
+    height: 45px;
+    margin: 0;
+}
