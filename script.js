@@ -6929,6 +6929,79 @@ function surveillerBeerPongPublic() {
 }
 
 surveillerBeerPongPublic();
+function surveillerArcheryPublic() {
+
+    let partiesArchery = {};
+
+    function afficherPartiesArchery() {
+
+        document.querySelectorAll(".partieArchery")
+            .forEach(element => element.remove());
+
+        for (const code in partiesArchery) {
+
+            const partie = partiesArchery[code];
+
+            if (partie.status !== "waiting") continue;
+            if (!partie.host?.name || partie.guest) continue;
+
+            const bouton = document.createElement("button");
+
+            bouton.className =
+                "partiePublique partieArchery";
+
+            bouton.style.whiteSpace = "pre-line";
+            bouton.style.width = "100%";
+            bouton.style.height = "auto";
+            bouton.style.minHeight = "75px";
+            bouton.style.padding = "10px";
+            bouton.style.lineHeight = "1.5";
+
+            bouton.textContent =
+                "🏹 ARCHERY BATTLE\n" +
+                "By " + partie.host.name + "\n" +
+                "1/2 players";
+
+            bouton.addEventListener("click", function () {
+
+                const pseudo =
+                    localStorage.getItem("profilConnecte");
+
+                if (!pseudo) {
+                    alert("Please connect to your profile first.");
+                    return;
+                }
+
+                if (pseudo === partie.host.name) {
+                    alert("This is your own game.");
+                    return;
+                }
+
+                location.href =
+                    "archery/index.html?join=" +
+                    encodeURIComponent(code);
+
+            });
+
+            partiesPubliques.appendChild(bouton);
+        }
+    }
+
+    onValue(ref(db, "archeryBattle"), function (snapshot) {
+
+        partiesArchery = snapshot.val() || {};
+        afficherPartiesArchery();
+
+    });
+
+    onValue(ref(db, "parties"), function () {
+
+        afficherPartiesArchery();
+
+    });
+}
+
+surveillerArcheryPublic();
 // =====================================================
 // SOLO SPICY - SPECTATOR
 // =====================================================

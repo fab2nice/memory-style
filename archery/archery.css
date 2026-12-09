@@ -1,0 +1,76 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #fbedd5;
+  background: #100e0d;
+  --gold: #f1c775;
+  --muted: #cabbab;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(ellipse at top, #282017, transparent 70%); }
+main { width: min(94%, 890px); margin: 0 auto; padding: 18px 0 24px; }
+.title { display: flex; align-items: baseline; gap: .85rem 1.5rem; flex-wrap: wrap; margin-bottom: 12px; }
+.title a { color: var(--gold); font-weight: 700; }
+h1, h2 { margin: 0; font-family: Georgia, serif; }
+h1 { font-size: clamp(1.75rem, 5vw, 2.8rem); }
+.hud { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 8px; margin-bottom: 10px; }
+.player, .clock { min-width: 0; border: 1px solid #695642; border-radius: 9px; background: #1c1714; padding: 8px 4px; text-align: center; display: grid; align-content: center; gap: 3px; }
+.player { color: var(--team); border-color: color-mix(in srgb, var(--team) 48%, #251810); }
+.blue { --team: #83caff; }
+.red { --team: #ff9a94; }
+.player small, #effect { color: var(--muted); font-size: .75rem; min-height: 1em; }
+#time { font-variant-numeric: tabular-nums; color: var(--gold); font-weight: 800; font-size: 1.45rem; line-height: 1; }
+.range {
+  --card-height: clamp(var(--min-card-height), calc((100svh - 270px) / 3), var(--max-card-height));
+  position: relative; overflow: hidden; isolation: isolate;
+  border: clamp(5px, 1.1vw, 12px) solid #553322; border-radius: 14px;
+  background: radial-gradient(ellipse at center, #5c3422, #25150f 95%);
+  box-shadow: 0 10px 24px #0009, inset 0 0 35px #090503a8;
+}
+#rack { padding: 14px clamp(13px, 5vw, 58px) 20px; display: grid; gap: 12px; }
+.shelf { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: relative; border-bottom: 8px solid #915435; box-shadow: 0 5px 5px #160a0799; }
+.slot { min-width: 0; display: flex; align-items: end; justify-content: center; height: var(--card-height); perspective: 320px; }
+.card { --ratio: .642857; width: min(91%, calc(var(--card-height) * var(--scale) * var(--ratio))); aspect-ratio: var(--ratio); display: grid; place-items: center; position: relative; transform-origin: bottom; color: var(--gold); }
+.card.image-ready img { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }
+.card img { display: none; }
+.card.image-ready span { display: none; }
+.card span { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; text-align: center; text-wrap: balance; overflow-wrap: anywhere; font-size: clamp(.49rem, 1.5vw, .85rem); line-height: 1.05; font-weight: 750; padding: 2px; border: 1px solid #c29747; border-radius: 6px; background: radial-gradient(#29231a, #080707); }
+.card.blue, .card.red { color: var(--team); }
+.range.dark .card { opacity: 0; }
+.range.aiming { cursor: none; }
+#reticle, #impact, #flight { pointer-events: none; position: absolute; z-index: 2; left: 0; top: 0; }
+#reticle { width: var(--reticle-size); height: var(--reticle-size); margin: calc(var(--reticle-size) / -2); border: 2px solid #ffdc7f; border-radius: 50%; box-shadow: 0 0 0 1px #201208, inset 0 0 0 1px #201208; }
+#reticle::after { content: ''; position: absolute; inset: 50% auto auto 50%; width: 4px; height: 4px; translate: -50% -50%; border-radius: 50%; background: #fff3bd; }
+#impact { height: 12px; width: 12px; margin: -6px; border-radius: 50%; border: 2px solid #fff3b1; box-shadow: 0 0 12px #fff3b1; }
+#impact.miss { background: #26140b; border-color: #b88555; }
+#flight { width: 46px; height: 3px; margin: -1.5px 0 0 -46px; transform-origin: right center; background: #f4c778; box-shadow: 0 0 4px #f4c778; }
+#flight::after { content: ''; position: absolute; right: 0; top: -3px; border: 4px solid transparent; border-right: 0; border-left: 9px solid #fff0b0; }
+[hidden] { display: none !important; }
+button, .button { display: inline-block; border: 1px solid #a87c34; border-radius: 6px; padding: .65em .9em; background: var(--gold); color: #24170a; font: 800 .85rem system-ui; text-decoration: none; cursor: pointer; }
+button:hover, .button:hover { background: #ffe2a5; }
+#result { min-height: 1.5em; margin: .7rem 0 .2rem; }
+#assets { font-size: .8rem; color: var(--muted); margin: .2rem 0; }
+dialog { width: min(92vw, 530px); border: 1px solid #a87c34; border-radius: 12px; background: #211811; color: #fbedd5; max-height: 90svh; }
+dialog::backdrop { background: #0c0806be; }
+#recap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin: 16px 0; }
+#recap h3 { margin: 0; color: var(--team); }
+#recap ul { padding-left: 1.25rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.player.active { border-color: var(--team); background: color-mix(in srgb, var(--team) 25%, #1c1714); box-shadow: 0 0 0 2px var(--team), 0 0 20px var(--team), inset 0 0 25px color-mix(in srgb, var(--team) 40%, transparent); }
+#effect-notice { text-align:center; border:2px solid var(--team); padding:24px; box-shadow:0 0 25px color-mix(in srgb,var(--team) 40%,transparent); }
+#notice-player { color:var(--team); margin-bottom:16px; }
+#notice-image { display:block; height:min(180px,30vh); max-width:100%; object-fit:contain; margin:0 auto 16px; }
+#notice-title { color:var(--gold); }
+#notice-continue { width:100%; min-height:48px; }
+.player strong, #recap h3, #notice-player, #turn { overflow-wrap: anywhere; }
+button:disabled { opacity: .5; cursor: default; }
+#lobby { max-width: 760px; margin: 30px auto; }
+.lobby-players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.lobby-players .player { padding: 18px 8px; }
+#invite { display: block; width: 100%; margin-top: 6px; padding: 10px; font: inherit; }
+.video { background: #c9a04c; color: #17120a; border-color: #e4c478; }
+.video:hover { background: #ffe2a5; }
+#effect-notice .actions { justify-content: center; }
+#session-status, #game-error, #notice-error, #again-error { color: var(--gold); }
+#game-error:empty, #notice-error:empty, #again-error:empty, #notice-wait:empty, #again-status:empty { display: none; }

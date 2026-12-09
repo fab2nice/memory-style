@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Archery Battle · PlayBattle</title>
+  <link rel="stylesheet" href="archery.css">
+  <script type="module" src="lobby.js"></script>
+</head>
+<body>
+  <main>
+    <header class="title"><a href="../index.htm" data-quit>PlayBattle</a><h1>Archery Battle</h1></header>
+    <section id="lobby" aria-label="Multiplayer lobby">
+      <div class="lobby-players">
+        <section class="player blue"><h2>BLUE</h2><strong id="host">—</strong></section>
+        <section class="player red"><h2>RED</h2><strong id="guest">Waiting…</strong></section>
+      </div>
+      <p id="status" role="status">Connecting…</p>
+      <label for="invite">Invitation link</label>
+      <input id="invite" readonly>
+      <p class="actions">
+        <button id="copy" disabled>COPY INVITATION</button>
+        <button id="start" disabled>START GAME</button>
+        <a class="button" href="../index.htm" data-quit>QUIT GAME</a>
+      </p>
+    </section>
+    <section id="game" hidden aria-label="Archery match">
+      <section class="hud" aria-label="Match status">
+        <div class="player blue" id="blue"></div>
+        <div class="clock"><strong id="turn"></strong><span id="time"></span><span id="effect"></span></div>
+        <div class="player red" id="red"></div>
+      </section>
+      <section id="range" class="range" aria-label="Shooting range">
+        <div id="rack"></div>
+        <div id="reticle" hidden></div>
+        <div id="flight" hidden></div>
+        <div id="impact" hidden></div>
+      </section>
+      <p id="result" role="status"></p>
+      <p id="game-error" role="alert"></p>
+      <p id="session-status" role="status" hidden></p>
+      <div class="actions">
+        <a class="button video" data-video target="_blank" rel="noopener noreferrer">VIDEO &amp; CHAT</a>
+        <a class="button" href="../index.htm" data-quit>QUIT GAME</a>
+      </div>
+      <p id="assets" hidden>Some Memory images are unavailable. Text cards are shown in their place.</p>
+      <dialog id="intro" aria-labelledby="intro-title">
+    <h2 id="intro-title">🏹 ARCHERY BATTLE</h2>
+    <h2>You have 5 arrows.</h2>
+    <p>Use them wisely!</p>
+    <p id="intro-wait" role="status"></p>
+    <p id="intro-error" role="alert"></p>
+    <div class="actions">
+        <button id="intro-ready">GOT IT!</button>
+        <a class="button" href="../index.htm" data-quit>QUIT GAME</a>
+    </div>
+</dialog>
+      <dialog id="effect-notice" aria-labelledby="notice-title">
+        <h2 id="notice-player"></h2>
+        <img id="notice-image" alt="">
+        <h2 id="notice-title"></h2>
+        <p id="notice-text"></p>
+        <p id="notice-wait" role="status"></p>
+        <p id="notice-error" role="alert"></p>
+        <div class="actions">
+          <button id="notice-continue">CONTINUE</button>
+        </div>
+      </dialog>
+      <dialog id="game-over">
+        <h2>GAME OVER</h2>
+        <div id="recap"></div>
+        <p id="again-status" role="status"></p>
+        <p id="again-error" role="alert"></p>
+        <div class="actions">
+          <button id="again">PLAY AGAIN</button>
+          <a class="button video" data-video target="_blank" rel="noopener noreferrer">VIDEO &amp; CHAT</a>
+          <a class="button" href="../index.htm" data-quit>QUIT GAME</a>
+        </div>
+      </dialog>
+    </section>
+  </main>
+</body>
+</html>
