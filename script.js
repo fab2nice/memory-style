@@ -3591,24 +3591,6 @@ if (profil.playWith.martians)
 
 "<br>" +
 
-"<b>🔥 Best Win Streak</b><br>" +
-"🚧 In development" +
-
-"<br>" +
-
-"<b>🙈 Times Naked</b><br>" +
-"🚧 In development" +
-
-"<br>" +
-
-"<b>🏅 Badges</b><br>" +
-"🚧 In development" +
-
-"<br>" +
-
-"<b>⭐ Achievements</b><br>" +
-"🚧 In development" +
-
 "<hr>" +
 
 "<h4>👤 PLAYER</h4>" +
