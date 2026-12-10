@@ -7004,7 +7004,7 @@ function surveillerSixPublic() {
                 partie.presence || {}
             ).length;
 
-            if (nombre === 0) continue;
+            if (nombre === 0 || nombre >= 6) continue;
 
             const bouton = document.createElement("button");
 
@@ -7021,10 +7021,7 @@ function surveillerSixPublic() {
             bouton.textContent =
                 "⚅ SIX!\n" +
                 "By " + partie.hostName + "\n" +
-                nombre + (nombre === 1
-                    ? " player joined\n"
-                    : " players joined\n") +
-                "Unlimited players";
+                nombre + "/6 players";
 
             bouton.addEventListener("click", function () {
 

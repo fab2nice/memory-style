@@ -12,7 +12,7 @@
   <header class="masthead">
     <div class="brand">PLAYBATTLE <span>ARCADE GAMES</span></div>
     <h1>SIX<span>!</span></h1>
-    <p>Roll a six. Pass the dice.</p>
+    <p>Six dice. Six defeats. Six players.</p>
   </header>
 
   <main>
@@ -24,7 +24,7 @@
 
     <section id="lobby" class="panel setup" hidden aria-labelledby="lobby-title">
       <h2 id="lobby-title">Public lobby</h2>
-      <p class="muted"><span id="host"></span> · Unlimited players</p>
+      <p class="muted"><span id="host"></span> · 2–6 players</p>
       <div class="section-head"><h2>Players joined</h2><span id="lobby-count"></span></div>
       <ol id="lobby-players" class="players"></ol>
       <div class="actions lobby-start">
@@ -36,6 +36,7 @@
     <section id="game" class="game" hidden aria-label="Game table">
       <aside class="panel roster">
         <div class="section-head"><h2>Turn order</h2><span id="count"></span></div>
+        <p id="spectator-note" class="player-meta" hidden>You are spectating.</p>
         <ol id="players" class="players"></ol>
       </aside>
 
@@ -46,6 +47,16 @@
         <button type="button" class="gold roll" id="roll">ROLL THE DICE</button>
         <p id="result" class="result" role="status">No rolls yet.</p>
       </section>
+    </section>
+
+    <section id="results" class="panel setup" hidden aria-labelledby="winner-title">
+      <h2 id="winner-title"></h2>
+      <ol id="ranking" aria-label="Final standings"></ol>
+      <div class="actions">
+        <a class="button gold video" target="_blank" rel="noopener noreferrer">VIDEO &amp; CHAT</a>
+        <button type="button" class="gold" id="replay">PLAY AGAIN</button>
+        <button type="button" class="outline quit">QUIT GAME</button>
+      </div>
     </section>
 
     <section id="ended" class="panel setup" hidden aria-labelledby="end-title">

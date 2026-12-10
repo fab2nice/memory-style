@@ -2,7 +2,8 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.14.0/fireba
 import {
   getDatabase, connectDatabaseEmulator, ref, push, get, set, onValue, onDisconnect, runTransaction
 } from 'https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js';
-import { ROOM_PATH, applyAction, createRoom, diceEntropy } from './match.mjs';
+import { ROOM_PATH, VERSION, applyAction, createRoom, diceEntropy } from './match.mjs';
+import { MAX_PLAYERS } from './rules.mjs';
 
 // Enable explicitly only after the PlayBattle database owner approves the production access model.
 const ENABLE_PLAYBATTLE = true;
@@ -14,7 +15,7 @@ const DEMO_PROJECT = 'demo-playbattle-six';
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
 export function openStore(callbacks) {
-  const local = false;
+  const local = LOCAL_HOSTS.includes(location.hostname) && new URLSearchParams(location.search).get('emulator') === '1';
   if (!local && !ENABLE_PLAYBATTLE) throw Error('SIX! online access has not been enabled.');
   const db = getDatabase(initializeApp(local ? {
     projectId: DEMO_PROJECT,
@@ -42,34 +43,21 @@ export function openStore(callbacks) {
       return applyAction(source, action, actor, timestamp, entropy());
     }, { applyLocally: false });
     const room = result.snapshot.val();
-
-if (
-    result.committed &&
-    action.type === 'start' &&
-    room?.status === 'playing' &&
-    room.launchId
-) {
-    try {
+    if (result.committed && action.type === 'start' && room?.status === 'playing' && room.launchId) {
+      try {
         await runTransaction(ref(db, 'stats'), stats => {
-
-            stats = stats || {};
-            stats.sixCounted = stats.sixCounted || {};
-
-            if (stats.sixCounted[room.launchId]) return;
-
-            stats.six = (Number(stats.six) || 0) + 1;
-            stats.sixCounted[room.launchId] = true;
-
-            return stats;
-
+          stats = stats || {};
+          stats.sixCounted = stats.sixCounted || {};
+          if (stats.sixCounted[room.launchId]) return;
+          stats.six = (Number(stats.six) || 0) + 1;
+          stats.sixCounted[room.launchId] = true;
+          return stats;
         }, { applyLocally: false });
-
-    } catch (error) {
+      } catch (error) {
         console.error('SIX! statistics error:', error);
+      }
     }
-}
-
-return room;
+    return room;
   }
 
   return {
@@ -90,6 +78,8 @@ return room;
         if (value?.players?.[actor.id]?.token !== actor.token) {
           await disconnect.cancel();
           if (value?.kicked?.[actor.id]) throw Error('You were removed from this SIX! lobby.');
+          if (value && value.version !== VERSION) throw Error('This SIX! lobby is running an earlier version.');
+          if (value?.status === 'waiting' && value.playerCount >= MAX_PLAYERS) throw Error('This SIX! lobby is full (6/6 players).');
           if (value?.status === 'playing') throw Error('This SIX! game has already started.');
           if (value?.players?.[actor.id]) throw Error('Your profile is already in this game.');
           throw Error('This SIX! lobby is no longer available.');

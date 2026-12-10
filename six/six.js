@@ -1,5 +1,5 @@
-import { CHALLENGES, FACE_POSITIONS, ROLL_MS, SELECTION_MS } from './rules.mjs';
-import { needsReap, present, profileId } from './match.mjs';
+import { challengeFor, MAX_PLAYERS, MAX_DEFEATS, FACE_POSITIONS, ROLL_MS, SELECTION_MS } from './rules.mjs';
+import { competing, needsReap, present, profileId } from './match.mjs';
 
 const ui = Object.fromEntries(Array.from(document.querySelectorAll('[id]'), node => [node.id, node]));
 const videoLinks = document.querySelectorAll('.video');
@@ -70,7 +70,7 @@ function end(title, message, redirect = false) {
   clearTimeout(connectionTimer);
   store?.stop();
   if (ui.defeat.open) ui.defeat.close();
-  ui.lobby.hidden = ui.game.hidden = ui['room-actions'].hidden = true;
+  ui.lobby.hidden = ui.game.hidden = ui.results.hidden = ui['room-actions'].hidden = true;
   ui.ended.hidden = false;
   ui['end-title'].textContent = title;
   ui['end-message'].textContent = message;
@@ -79,7 +79,7 @@ function end(title, message, redirect = false) {
   if (redirect) setTimeout(() => location.replace('../index.htm'), 3200);
 }
 
-function playerRows(ids, inLobby) {
+function playerRows(ids, inLobby, host) {
   return ids.map((id, index) => {
     const player = room.players[id];
     const row = document.createElement('li');
@@ -92,10 +92,28 @@ function playerRows(ids, inLobby) {
     const meta = document.createElement('span');
     meta.className = 'player-meta';
     if (!inLobby) meta.textContent = `${player.defeats} ${player.defeats === 1 ? 'defeat' : 'defeats'}`;
-    else if (id === room.hostId) meta.textContent = 'Host';
+    else if (id === host) meta.textContent = 'Host';
     info.append(name, meta);
+    if (!inLobby) {
+      const meter = document.createElement('span');
+      meter.className = 'defeat-meter';
+      meter.setAttribute('aria-hidden', 'true');
+      for (let loss = 1; loss <= MAX_DEFEATS; loss++) {
+        const pip = document.createElement('span');
+        if (loss <= player.defeats) pip.className = 'filled';
+        meter.append(pip);
+      }
+      info.append(meter);
+      if (player.eliminated || player.defeats === MAX_DEFEATS - 1) {
+        const state = document.createElement('strong');
+        state.className = 'player-state';
+        state.textContent = player.eliminated ? 'ELIMINATED' : 'LAST CHANCE';
+        row.classList.toggle('eliminated', Boolean(player.eliminated));
+        info.append(state);
+      }
+    }
     row.append(info);
-    if (inLobby && room.hostId === actor.id && id !== actor.id) {
+    if (inLobby && host === actor.id && id !== actor.id) {
       const kick = document.createElement('button');
       kick.type = 'button';
       kick.className = 'outline';
@@ -104,7 +122,7 @@ function playerRows(ids, inLobby) {
       kick.disabled = pending || !connected;
       kick.addEventListener('click', () => {
         if (window.confirm('Remove ' + player.name + ' from this lobby?')) {
-          send({ type: 'kick', target: id });
+          send({ type: 'kick', target: id, round: room.round });
         }
       });
       row.append(kick);
@@ -113,13 +131,19 @@ function playerRows(ids, inLobby) {
   });
 }
 
+function lobbySeats() {
+  const ids = room.status === 'waiting' ? room.order : (room.replayOrder || []);
+  return ids.filter(id => present(room, room.players[id]));
+}
+
 function updateControls() {
   const available = connected && !pending;
-  const isHost = room.hostId === actor.id;
-  const rosterCount = room.order.filter(id => present(room, room.players[id])).length;
-  ui.start.hidden = !isHost;
-  ui.start.disabled = !available || rosterCount < 2;
+  const seats = lobbySeats();
+  const host = room.status === 'waiting' ? room.hostId : seats[0];
+  ui.start.hidden = host !== actor.id;
+  ui.start.disabled = !available || seats.length < 2;
   for (const button of ui['lobby-players'].querySelectorAll('button')) button.disabled = !available;
+  ui.replay.disabled = !available || room.status !== 'ended';
   ui.roll.disabled = !available || room.phase !== 'ready' || room.activeId !== actor.id;
   const selection = room.defeat?.selection;
   const revealed = !selection || (store.now() >= selection.revealAt && present(room, room.players[selection.giverId]));
@@ -127,28 +151,54 @@ function updateControls() {
   for (const button of quitButtons) button.disabled = !available;
 }
 
+function renderResults() {
+  const ranking = room.ranking || [];
+  const winner = ranking[0]?.reason === 'winner' ? ranking[0] : null;
+  ui['winner-title'].textContent = winner ? winner.name + ' wins!' : 'Table closed';
+  renderChildren(ui.ranking, ranking.map(entry => {
+    const row = document.createElement('li');
+    row.className = 'player ranking-row';
+    const name = document.createElement('strong');
+    name.textContent = entry.name;
+    const label = document.createElement('span');
+    label.className = 'player-meta';
+    label.textContent = { winner: 'Winner', eliminated: 'Eliminated', forfeit: 'Forfeit' }[entry.reason];
+    row.append(name, label);
+    return row;
+  }));
+}
+
 function renderRoom() {
-  const inLobby = room.status === 'waiting';
+  const playing = room.status === 'playing';
+  const replaying = room.status === 'ended' && room.replayOrder?.includes(actor.id);
+  const inLobby = room.status === 'waiting' || replaying;
   ui.lobby.hidden = !inLobby;
-  ui.game.hidden = inLobby;
-  ui['room-actions'].hidden = false;
+  ui.game.hidden = !playing;
+  ui.results.hidden = playing || inLobby;
+  ui['room-actions'].hidden = !playing && !inLobby;
   for (const link of videoLinks) link.href = room.kmeetUrl;
   if (inLobby) {
-    const ids = room.order.filter(id => present(room, room.players[id]));
-    ui.host.textContent = 'By ' + room.hostName;
-    ui['lobby-count'].textContent = String(ids.length);
-    ui['start-note'].textContent = room.hostId !== actor.id
+    const ids = lobbySeats();
+    const host = replaying ? ids[0] : room.hostId;
+    ui['lobby-title'].textContent = replaying ? 'Rematch lobby' : 'Public lobby';
+    ui.host.textContent = 'By ' + room.players[host]?.name;
+    ui['lobby-count'].textContent = `${ids.length}/${MAX_PLAYERS} players`;
+    ui['start-note'].textContent = host !== actor.id
       ? 'Waiting for the host to start.'
       : ids.length < 2 ? 'At least two players are needed.' : '';
-    renderChildren(ui['lobby-players'], playerRows(ids, true));
-  } else {
-    renderChildren(ui.players, playerRows(room.order, false));
-    ui.count.textContent = room.playerCount + ' players';
+    renderChildren(ui['lobby-players'], playerRows(ids, true, host));
+  } else if (playing) {
+    const ids = room.order.filter(id => room.players[id]);
+    renderChildren(ui.players, playerRows(ids, false));
+    ui.count.textContent = `${ids.length}/${MAX_PLAYERS} players`;
+    ui['spectator-note'].hidden = room.order.includes(actor.id) && competing(room, actor.id);
     const current = ui.players.querySelector('[aria-current]');
     const bounds = ui.players.getBoundingClientRect();
     const target = current.getBoundingClientRect();
     if (target.top < bounds.top || target.bottom > bounds.bottom) ui.players.scrollTop += target.top - bounds.top;
     ui.turn.textContent = `${room.players[room.activeId].name}’s turn`;
+  } else {
+    renderResults();
   }
   updateControls();
   tick();
@@ -220,7 +270,7 @@ function paintSelection(selection, now, message) {
 
 function renderDefeat(now) {
   const player = room.players[room.activeId];
-  const tier = [CHALLENGES.first, CHALLENGES.second, CHALLENGES.third][player.defeats - 1] || CHALLENGES.later;
+  const tier = challengeFor(player);
   ui['defeat-title'].textContent = room.defeat.reason === 'no-dice' ? 'NO DICE LEFT!' : 'NO SIX!';
   ui.loser.textContent = player.name;
   ui['defeat-count'].textContent = `Defeat #${player.defeats}`;
@@ -246,6 +296,7 @@ function tick() {
   if (!room || terminal) return;
   const now = store.now();
   if (connected && roomId && needsReap(room)) reconcile({ type: 'reap' });
+  if (room.status !== 'playing' && ui.defeat.open) ui.defeat.close();
   if (room.status === 'playing') {
     renderDice(now);
     if (room.phase === 'defeat') renderDefeat(now);
@@ -299,8 +350,6 @@ function receive(value) {
     end('Removed from the lobby', 'The host removed you from this SIX! lobby. Returning to PlayBattle…', true);
   } else if (!room || room.players?.[actor.id]?.token !== actor.token || !present(room, room.players[actor.id])) {
     end('You left the table', 'Your room connection ended. Return to PlayBattle to join another game.');
-  } else if (room.status === 'ended') {
-    end('Table closed', 'Only one player remains.');
   } else {
     showNotice(connected ? '' : 'Connection lost. Waiting for the room…');
     renderRoom();
@@ -339,7 +388,8 @@ async function connectionChanged(value) {
   }
 }
 
-ui.start.addEventListener('click', () => send({ type: 'start', roomId }));
+ui.start.addEventListener('click', () => send({ type: 'start', roomId, round: room.round }));
+ui.replay.addEventListener('click', () => send({ type: 'replay', round: room.round }));
 ui.roll.addEventListener('click', () => send({ type: 'roll', turn: room.turn }));
 ui.continue.addEventListener('click', () => send({
   type: 'continue', turn: room.turn, revision: room.defeat?.selection?.revision

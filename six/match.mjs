@@ -1,7 +1,7 @@
-import { DICE_PER_CYCLE, ROLL_MS, READ_MS, SELECTION_MS, randomBelow } from './rules.mjs';
+import { DICE_PER_CYCLE, ROLL_MS, READ_MS, SELECTION_MS, MAX_PLAYERS, MAX_DEFEATS, drawCardPath, randomBelow } from './rules.mjs';
 
 export const ROOM_PATH = 'sixRooms';
-export const VERSION = 2;
+export const VERSION = 21;
 
 export async function profileId(name) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(name));
@@ -16,7 +16,8 @@ export function createRoom(id, player, now) {
     createdAt: now,
     hostId: player.id,
     hostName: player.name,
-    unlimitedPlayers: true,
+    maxPlayers: MAX_PLAYERS,
+    round: 0,
     playerCount: 1,
     players: { [player.id]: player },
     presence: { [player.token]: true },
@@ -51,17 +52,47 @@ function ready(room, nextId, reset = false) {
   }
 }
 
-function successor(order, id, players) {
-  const from = order.indexOf(id);
-  for (let distance = 1; distance <= order.length; distance++) {
-    const next = order[(from + distance) % order.length];
-    if (players[next]) return next;
+export function competing(room, id) {
+  const player = room.players?.[id];
+  return Boolean(player && !player.eliminated);
+}
+
+function competitors(room) {
+  return room.order.filter(id => competing(room, id));
+}
+
+function successor(room, id) {
+  const from = room.order.indexOf(id);
+  for (let distance = 1; distance <= room.order.length; distance++) {
+    const next = room.order[(from + distance) % room.order.length];
+    if (competing(room, next)) return next;
   }
+}
+
+function recordExit(room, player, reason) {
+  room.exits = [...(room.exits || []), { id: player.id, name: player.name, defeats: player.defeats, reason }];
+}
+
+function finishIfDecided(room, now) {
+  const remaining = competitors(room);
+  if (remaining.length > 1) return false;
+
+  const winner = room.players[remaining[0]];
+  room.status = 'ended';
+  room.phase = 'ended';
+  room.endedAt = now;
+  const ranking = [...(room.exits || [])].reverse();
+  if (winner) ranking.unshift({ id: winner.id, name: winner.name, defeats: winner.defeats, reason: 'winner' });
+  room.ranking = ranking;
+  delete room.activeId;
+  delete room.roll;
+  delete room.defeat;
+  return true;
 }
 
 function drawGiver(room, now, pick) {
   const loser = active(room);
-  const opponents = room.order.filter(id => id !== room.activeId);
+  const opponents = competitors(room).filter(id => id !== room.activeId);
   const candidates = opponents.length > 1
     ? opponents.filter(id => id !== loser.lastGiverId)
     : opponents;
@@ -83,35 +114,42 @@ function markDefeat(room, playerId, reason, now, pick) {
 }
 
 function removePlayers(room, ids, now, pick) {
-  const previous = room.order;
+  const departed = new Set(ids);
+  if (room.status === 'playing') {
+    for (const id of competitors(room)) {
+      if (departed.has(id)) recordExit(room, room.players[id], 'forfeit');
+    }
+  }
+
   for (const id of ids) {
     delete room.presence?.[room.players[id].token];
     delete room.players[id];
   }
-  room.order = previous.filter(id => room.players[id]);
-  room.playerCount = room.order.length;
-  if (!room.playerCount) return null;
+  room.playerCount = Object.keys(room.players).length;
+  if (!room.playerCount) {
+    return null;
+  }
+
   if (room.status === 'waiting') {
+    room.order = room.order.filter(id => !departed.has(id));
     if (!room.players[room.hostId]) {
       room.hostId = room.order[0];
       room.hostName = room.players[room.hostId].name;
     }
-  } else if (room.playerCount === 1) {
-    room.status = 'ended';
-    room.phase = 'ended';
-    room.endedAt = now;
-    delete room.roll;
-    delete room.defeat;
-  } else if (!room.players[room.activeId]) {
-    ready(room, successor(previous, room.activeId, room.players), room.phase === 'defeat');
-  } else if (room.defeat?.selection && !room.players[room.defeat.selection.giverId]) {
-    drawGiver(room, now, pick);
+  }
+  if (room.replayOrder) room.replayOrder = room.replayOrder.filter(id => !departed.has(id));
+  if (room.status === 'playing' && !finishIfDecided(room, now)) {
+    if (departed.has(room.activeId)) {
+      ready(room, successor(room, room.activeId), room.phase === 'defeat');
+    } else if (room.defeat?.selection && departed.has(room.defeat.selection.giverId)) {
+      drawGiver(room, now, pick);
+    }
   }
   return room;
 }
 
 export function needsReap(room) {
-  return Boolean(room?.order?.some(id => !present(room, room.players[id])));
+  return Object.values(room?.players || {}).some(player => !present(room, player));
 }
 
 function settle(room, now, pick) {
@@ -126,22 +164,49 @@ function settle(room, now, pick) {
     markDefeat(room, room.activeId, 'no-six', settleAt, pick);
     return;
   }
-  const next = successor(room.order, room.activeId, room.players);
+  const next = successor(room, room.activeId);
   if (!room.remaining) markDefeat(room, next, 'no-dice', settleAt, pick);
   else ready(room, next);
+}
+
+function startRound(room, participants, roomId, now, pick) {
+  room.order = [...participants];
+  for (let index = room.order.length - 1; index > 0; index--) {
+    const other = pick(index + 1);
+    [room.order[index], room.order[other]] = [room.order[other], room.order[index]];
+  }
+  for (const id of room.order) {
+    const player = room.players[id];
+    player.defeats = 0;
+    player.cardPath = drawCardPath(pick);
+    delete player.eliminated;
+    delete player.lastGiverId;
+  }
+  delete room.replayOrder;
+  delete room.ranking;
+  delete room.exits;
+  delete room.lastRoll;
+  delete room.endedAt;
+  room.status = 'playing';
+  room.startedAt = now;
+  room.round++;
+  room.launchId = roomId + '-' + room.round;
+  ready(room, room.order[0], true);
 }
 
 // undefined aborts a transaction. null removes an empty room.
 export function applyAction(source, action, actor, now, pick) {
   if (!source || source.version !== VERSION) return source === null ? null : undefined;
+  if (source.status === 'closed') return;
   let room = JSON.parse(JSON.stringify(source));
-  const departed = room.order.filter(id => !present(room, room.players[id]));
+  const departed = Object.values(room.players || {}).filter(player => !present(room, player)).map(player => player.id);
   if (departed.length) room = removePlayers(room, departed, now, pick);
   const noAction = departed.length ? room : undefined;
-  if (!room || action.type === 'reap') return noAction;
+  if (!room || room.status === 'closed' || action.type === 'reap') return noAction;
 
   if (action.type === 'join') {
-    if (room.status !== 'waiting' || room.kicked?.[actor.id] || room.players[actor.id]) return noAction;
+    if (room.status !== 'waiting' || room.kicked?.[actor.id] || room.players[actor.id]
+        || room.order.length >= MAX_PLAYERS) return noAction;
     room.players[actor.id] = actor;
     room.presence = { ...room.presence, [actor.token]: true };
     room.order.push(actor.id);
@@ -150,21 +215,26 @@ export function applyAction(source, action, actor, now, pick) {
   }
   if (!owns(room, actor)) return noAction;
   if (action.type === 'leave') return removePlayers(room, [actor.id], now, pick);
-  if (room.status === 'waiting') {
-    if (actor.id !== room.hostId) return noAction;
-    if (action.type === 'kick' && action.target !== actor.id && room.players[action.target]) {
+
+  if (room.status === 'waiting' || room.status === 'ended') {
+    if (action.round !== room.round) return noAction;
+    if (room.status === 'ended' && action.type === 'replay') {
+      if (room.replayOrder?.includes(actor.id)) return noAction;
+      room.replayOrder = [...(room.replayOrder || []), actor.id];
+      return room;
+    }
+    const waiting = room.status === 'waiting';
+    const participants = waiting ? room.order : (room.replayOrder || []);
+    const host = waiting ? room.hostId : participants[0];
+    if (actor.id !== host) return noAction;
+    if (action.type === 'kick' && action.target !== actor.id && participants.includes(action.target)) {
       room.kicked = { ...room.kicked, [action.target]: true };
       return removePlayers(room, [action.target], now, pick);
     }
-    if (action.type === 'start' && room.order.length >= 2) {
-      for (let index = room.order.length - 1; index > 0; index--) {
-        const other = pick(index + 1);
-        [room.order[index], room.order[other]] = [room.order[other], room.order[index]];
-      }
-      room.status = 'playing';
-      room.startedAt = now;
-      room.launchId = action.roomId;
-      ready(room, room.order[0], true);
+    if (action.type === 'start' && participants.length >= 2 && participants.length <= MAX_PLAYERS) {
+      room.hostId = host;
+      room.hostName = room.players[host].name;
+      startRound(room, participants, action.roomId, now, pick);
       return room;
     }
     return noAction;
@@ -175,7 +245,7 @@ export function applyAction(source, action, actor, now, pick) {
     settle(room, now, pick);
     return room;
   }
-  if (actor.id !== room.activeId) return noAction;
+  if (actor.id !== room.activeId || !competing(room, actor.id)) return noAction;
   if (action.type === 'roll' && room.phase === 'ready') {
     const values = Array.from({ length: room.remaining }, () => 1 + pick(6));
     room.phase = 'rolling';
@@ -185,8 +255,14 @@ export function applyAction(source, action, actor, now, pick) {
   if (action.type === 'continue' && room.phase === 'defeat') {
     const selection = room.defeat.selection;
     if (selection && (selection.revision !== action.revision || now < selection.revealAt)) return noAction;
-    if (selection) active(room).lastGiverId = selection.giverId;
-    ready(room, successor(room.order, room.activeId, room.players), true);
+    const player = active(room);
+    if (selection) player.lastGiverId = selection.giverId;
+    if (player.defeats === MAX_DEFEATS) {
+      player.eliminated = true;
+      recordExit(room, player, 'eliminated');
+      if (finishIfDecided(room, now)) return room;
+    }
+    ready(room, successor(room, room.activeId), true);
     return room;
   }
   return noAction;
@@ -215,7 +291,10 @@ export function openGameEntry(id, room) {
     title: '⚅ SIX!',
     hostName: room.players[online.includes(room.hostId) ? room.hostId : online[0]].name,
     playerCount: online.length,
-    capacityLabel: 'Unlimited players',
+    maxPlayers: MAX_PLAYERS,
+    capacityLabel: '2–6 players',
+    occupancyLabel: `${online.length}/${MAX_PLAYERS} players`,
+    full: online.length >= MAX_PLAYERS,
     href: 'six/index.html?join=' + encodeURIComponent(id)
   };
 }

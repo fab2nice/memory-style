@@ -194,3 +194,34 @@ a.gold:hover { background: #ffe2a1; }
 .modal-actions { justify-content: center; margin-top: 1rem; }
 .modal-actions > * { margin: .15rem; }
 #defeat-notice { margin-top: .5rem; }
+
+.defeat-meter {
+  display: flex;
+  gap: .25rem;
+  margin: .25rem 0;
+}
+.defeat-meter > span {
+  width: .62rem;
+  height: .62rem;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+}
+.defeat-meter > .filled { background: var(--gold); }
+.player-state {
+  color: var(--gold);
+  font-size: .72rem;
+  letter-spacing: .06em;
+}
+.player.eliminated { filter: grayscale(1); opacity: .65; }
+#spectator-note { margin: 0 0 .65rem; }
+#ranking {
+  display: grid;
+  gap: .45rem;
+  padding-inline-start: 1.65rem;
+}
+#ranking > li {
+  display: list-item;
+  padding: .6rem .8rem;
+  overflow-wrap: anywhere;
+}
+.ranking-row > span { display: block; }

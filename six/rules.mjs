@@ -19,6 +19,23 @@ export const CHALLENGES = {
   }
 };
 
+export const MAX_PLAYERS = 6;
+export const MAX_DEFEATS = 6;
+const CARD_PATHS = {
+  A: ['second', 'first', 'third'],
+  B: ['first', 'second', 'third'],
+  C: ['first', 'third', 'second']
+};
+
+export function drawCardPath(pick) {
+  return ['A', 'A', 'B', 'C'][pick(4)];
+}
+
+export function challengeFor(player) {
+  const path = CARD_PATHS[player.cardPath] || CARD_PATHS.B;
+  return CHALLENGES[path[player.defeats - 1]] || CHALLENGES.later;
+}
+
 export const DICE_PER_CYCLE = 6;
 export const ROLL_MS = 1950;
 export const READ_MS = 750;
