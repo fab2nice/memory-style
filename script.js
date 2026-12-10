@@ -7002,6 +7002,85 @@ function surveillerArcheryPublic() {
 }
 
 surveillerArcheryPublic();
+function surveillerSixPublic() {
+
+    let partiesSix = {};
+
+    function afficherPartiesSix() {
+
+        document.querySelectorAll(".partieSix")
+            .forEach(element => element.remove());
+
+        for (const code in partiesSix) {
+
+            const partie = partiesSix[code];
+
+            if (partie.status !== "waiting") continue;
+            if (!partie.hostName) continue;
+
+            const nombre = Object.keys(
+                partie.presence || {}
+            ).length;
+
+            if (nombre === 0) continue;
+
+            const bouton = document.createElement("button");
+
+            bouton.className =
+                "partiePublique partieSix";
+
+            bouton.style.whiteSpace = "pre-line";
+            bouton.style.width = "100%";
+            bouton.style.height = "auto";
+            bouton.style.minHeight = "95px";
+            bouton.style.padding = "10px";
+            bouton.style.lineHeight = "1.5";
+
+            bouton.textContent =
+                "⚅ SIX!\n" +
+                "By " + partie.hostName + "\n" +
+                nombre + (nombre === 1
+                    ? " player joined\n"
+                    : " players joined\n") +
+                "Unlimited players";
+
+            bouton.addEventListener("click", function () {
+
+                const pseudo =
+                    localStorage.getItem("profilConnecte");
+
+                if (!pseudo) {
+                    alert("Please connect to your profile first.");
+                    return;
+                }
+
+                if (pseudo === partie.hostName) {
+                    alert("This is your own game.");
+                    return;
+                }
+
+                location.href =
+                    "six/index.html?join=" +
+                    encodeURIComponent(code);
+            });
+
+            partiesPubliques.appendChild(bouton);
+        }
+    }
+
+    onValue(ref(db, "sixRooms"), function (snapshot) {
+
+        partiesSix = snapshot.val() || {};
+        afficherPartiesSix();
+    });
+
+    onValue(ref(db, "parties"), function () {
+
+        afficherPartiesSix();
+    });
+}
+
+surveillerSixPublic();
 // =====================================================
 // SOLO SPICY - SPECTATOR
 // =====================================================

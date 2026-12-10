@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101512">
+  <title>SIX! · PlayBattle</title>
+  <link rel="stylesheet" href="six.css">
+  <script type="module" src="six.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">PLAYBATTLE <span>ARCADE GAMES</span></div>
+    <h1>SIX<span>!</span></h1>
+    <p>Roll a six. Pass the dice.</p>
+  </header>
+
+  <main>
+    <p id="notice" class="notice" role="status">Connecting to SIX!…</p>
+    <div id="room-actions" class="actions room-actions" hidden>
+      <a class="button gold video" target="_blank" rel="noopener noreferrer">VIDEO &amp; CHAT</a>
+      <button type="button" class="outline quit">QUIT GAME</button>
+    </div>
+
+    <section id="lobby" class="panel setup" hidden aria-labelledby="lobby-title">
+      <h2 id="lobby-title">Public lobby</h2>
+      <p class="muted"><span id="host"></span> · Unlimited players</p>
+      <div class="section-head"><h2>Players joined</h2><span id="lobby-count"></span></div>
+      <ol id="lobby-players" class="players"></ol>
+      <div class="actions lobby-start">
+        <button type="button" class="gold" id="start">START GAME</button>
+        <p id="start-note" class="muted"></p>
+      </div>
+    </section>
+
+    <section id="game" class="game" hidden aria-label="Game table">
+      <aside class="panel roster">
+        <div class="section-head"><h2>Turn order</h2><span id="count"></span></div>
+        <ol id="players" class="players"></ol>
+      </aside>
+
+      <section class="table" aria-labelledby="turn">
+        <div class="table-top"><span id="remaining"></span></div>
+        <h2 tabindex="-1" id="turn" aria-live="polite"></h2>
+        <div id="dice" class="dice" aria-label="Dice tray"></div>
+        <button type="button" class="gold roll" id="roll">ROLL THE DICE</button>
+        <p id="result" class="result" role="status">No rolls yet.</p>
+      </section>
+    </section>
+
+    <section id="ended" class="panel setup" hidden aria-labelledby="end-title">
+      <h2 id="end-title" tabindex="-1">Table closed</h2>
+      <p id="end-message" class="muted"></p>
+      <a class="button gold" href="../index.htm">BACK TO PLAYBATTLE</a>
+    </section>
+  </main>
+
+  <dialog id="defeat" aria-labelledby="defeat-title" aria-describedby="challenge">
+    <div class="challenge-panel">
+      <h2 id="defeat-title"></h2>
+      <p id="loser"></p>
+      <p id="defeat-count"></p>
+      <figure id="card" hidden>
+        <img id="card-image" alt="">
+        <figcaption id="card-fallback" hidden></figcaption>
+      </figure>
+      <ol id="selection-frames" class="selection-frames" aria-label="Eligible players" hidden></ol>
+      <p id="challenge" aria-live="polite"></p>
+      <p class="muted">Challenges are optional. You can skip any challenge without penalty.</p>
+      <p id="defeat-notice" class="muted" role="status"></p>
+      <div class="actions modal-actions">
+        <button type="button" class="gold" id="continue" autofocus>CONTINUE</button>
+        <a class="button gold video" target="_blank" rel="noopener noreferrer">VIDEO &amp; CHAT</a>
+        <button type="button" class="outline quit">QUIT GAME</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
